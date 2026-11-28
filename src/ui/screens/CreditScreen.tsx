@@ -63,10 +63,10 @@ export default function CreditScreen() {
         ) : !el.eligible ? (
           <section className="card stack">
             <h2>Aún no está disponible</h2>
-            <p className="muted" style={{ margin: 0 }}>{el.reason}. Necesitas {rules.minOnTimeContributions} aportes a tiempo a tus metas.</p>
+            <p className="muted" style={{ margin: 0 }}>{el.reason}. Necesitas {rules.minOnTimeContributions} aportes a tiempo a tus alcancías.</p>
             <ProgressBar value={el.onTime / rules.minOnTimeContributions} label="Aportes a tiempo" />
             <div className="tiny">{el.onTime} de {rules.minOnTimeContributions} aportes a tiempo</div>
-            <a className="btn secondary" href={data.goals.length ? "/" : "/metas/nueva"}>{data.goals.length ? "Ver mis metas" : "Crear mi primera meta"}</a>
+            <a className="btn secondary" href={data.goals.length ? "/" : "/metas/nueva"}>{data.goals.length ? "Ver mis alcancías" : "Crear mi primera alcancía"}</a>
           </section>
         ) : (
           <section className="card stack">

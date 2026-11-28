@@ -77,7 +77,7 @@ export class AiService {
     const s = snap.signals;
     const lines = [
       { key: "ingresos", text: `Recibiste ingresos en ${s.incomeMonths} de los últimos meses; en promedio ${formatMoney(s.avgMonthlyIncome)} al mes.` },
-      { key: "aportes", text: s.contributionsDue ? `Cumpliste ${s.contributionsOnTime} de ${s.contributionsDue} aportes a tiempo.` : "Todavía no tienes aportes: crea tu primera meta." },
+      { key: "aportes", text: s.contributionsDue ? `Cumpliste ${s.contributionsOnTime} de ${s.contributionsDue} aportes a tiempo.` : "Todavía no tienes aportes: crea tu primera alcancía." },
       { key: "cuotas", text: s.installmentsDue ? `Pagaste ${s.installmentsOnTime} de ${s.installmentsDue} cuotas a tiempo.` : "Aún no tienes cuotas: se habilitan con tu primer crédito." },
       { key: "pagos_recurrentes", text: `Pagaste arriendo o enviaste plata a tu familia en ${s.recurringPaymentsMonths} meses.` },
     ];

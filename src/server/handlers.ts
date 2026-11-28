@@ -58,7 +58,7 @@ export const handlers = {
   }),
 
   createGoal: handle(async (req) => {
-    const b = await body(req, z.object({ name: z.string().min(1).max(60), targetMajor: z.number().positive().max(1e10), dueDate: isoDate, frequency, contributionMajor: z.number().positive().max(1e10) }));
+    const b = await body(req, z.object({ name: z.string().min(1).max(60), targetMajor: z.number().positive().max(1e10), dueDate: isoDate, frequency, contributionMajor: z.number().positive().max(1e10), savingsAsset: z.enum(["COLt", "USDC"]).default("COLt") }));
     return (await getApp()).createGoal(currentUser(req), b);
   }),
 

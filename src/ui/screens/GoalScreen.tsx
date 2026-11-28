@@ -4,7 +4,8 @@ import { useState } from "react";
 import { formatMoney } from "../../domain/util";
 import { isOnTime } from "../../domain/goals";
 import { api } from "../api";
-import { AppShell, Back, ErrorBox, fmtDate, Loading, notifyChanged, ProgressBar, useDashboard } from "../components";
+import { AppShell, Back, ErrorBox, fmtDate, Loading, notifyChanged, pct, ProgressBar, useDashboard } from "../components";
+import { YIELD_RULES } from "../../domain/yield";
 
 export default function GoalScreen({ id }: { id: string }) {
   const { data, error } = useDashboard();
@@ -12,7 +13,7 @@ export default function GoalScreen({ id }: { id: string }) {
   const [actionError, setActionError] = useState<string>();
   if (!data) return <AppShell active="/metas/nueva"><Loading /><div className="content"><ErrorBox message={error} /></div></AppShell>;
   const g = data.goals.find((x) => x.id === id);
-  if (!g) return <AppShell active="/metas/nueva" today={data.today}><Back /><div className="content"><div className="error">No encontramos esa meta.</div></div></AppShell>;
+  if (!g) return <AppShell active="/metas/nueva" today={data.today}><Back /><div className="content"><div className="error">No encontramos esa alcancía.</div></div></AppShell>;
 
   const onTime = g.contributions.filter((c) => isOnTime(c.expectedDate, c.paidDate)).length;
 
@@ -38,19 +39,34 @@ export default function GoalScreen({ id }: { id: string }) {
       </header>
       <main className="content">
         <section className="card stack">
-          <div className="tiny">Ahorrado</div>
-          <div className="big-number">{formatMoney(g.saved)}</div>
-          <ProgressBar value={g.progress} label="Progreso de la meta" />
+          <div className="tiny">{g.savings ? "Valor hoy" : "Ahorrado"}</div>
+          <div className="big-number">{formatMoney(g.savings ? g.savings.value : g.saved)}</div>
+          <ProgressBar value={g.progress} label="Progreso de la alcancía" />
           <div className="row tiny">
             <span>{Math.round(g.progress * 100)} % de {formatMoney(g.target)}</span>
             <span>Para el {fmtDate(g.dueDate)}</span>
           </div>
+          {g.savings && (
+            <>
+              <div className="list">
+                <div className="row"><span className="muted">Aportaste</span><strong>{formatMoney(g.savings.principal)}</strong></div>
+                <div className="row"><span className="muted">Rendimientos</span><strong className="gain">+{formatMoney(g.savings.earned)}</strong></div>
+                {g.savings.asset === "USDC" && (
+                  <div className="row"><span className="muted">En dólares</span><strong>{formatMoney(g.savings.valueInAsset)}</strong></div>
+                )}
+              </div>
+              <div className="tiny">
+                En {YIELD_RULES.assets[g.savings.asset].label.toLowerCase()} ({YIELD_RULES.assets[g.savings.asset].ticker}) · {pct(g.savings.apy)} anual estimado, variable y no garantizado.
+                {g.savings.asset === "USDC" ? " Su valor en pesos cambia con el dólar." : ""}
+              </div>
+            </>
+          )}
         </section>
 
         {g.lockedByCreditId ? (
           <section className="card">
             <h2>Ahorro de tu crédito constructor</h2>
-            <p className="muted">Esta plata es tuya. Se libera cuando termines de pagar las cuotas.</p>
+            <p className="muted">Esta plata es tuya. Se libera cuando termines de pagar las cuotas. Se guarda sin rendimiento para que esté siempre completa.</p>
           </section>
         ) : (
           <section className="card stack">

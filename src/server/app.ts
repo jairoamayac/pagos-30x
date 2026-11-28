@@ -1,10 +1,11 @@
 import type { BeloPort } from "../ports/belo";
 import type { AnchorPort } from "../ports/anchor";
-import type { Contribution, Country, CreditLine, Frequency, Goal, Installment, PassportSnapshot, ShareableField, Transaction } from "../domain/types";
+import type { Contribution, Country, CreditLine, Frequency, Goal, Installment, PassportSnapshot, SavingsAsset, ShareableField, Transaction } from "../domain/types";
 import { createGoal, DomainError, nextExpectedDate, progress, savedAmount, suggestContribution, transitionGoal } from "../domain/goals";
 import { creditEligibility, nextUnpaid, payInstallment, planBuilderCredit, transitionCredit, CREDIT_RULES } from "../domain/credit";
 import { computeSignals, LEVEL_LABEL, scoreBreakdown, takeSnapshot, WEIGHTS } from "../domain/passport";
 import { addDays, convert, fromMajor, newId } from "../domain/util";
+import { savingsValue, YIELD_RULES } from "../domain/yield";
 import { buildStatement, type Statement } from "../attestation/statement";
 import { loadIssuerKey, signStatement, type IssuerKey, type SignedStatement } from "../attestation/signing";
 import { verifySignedStatement } from "../attestation/verify";
@@ -114,7 +115,9 @@ export class PassportApp {
         progress: g.lockedByCreditId ? this.lockedSaved(g) / g.target.amount : progress(g, myContribs),
         nextDate: g.status === "activa" && !g.lockedByCreditId ? nextExpectedDate(g, myContribs) : undefined,
         contributions: myContribs.filter((c) => c.goalId === g.id).sort((a, b) => b.expectedDate.localeCompare(a.expectedDate)),
+        savings: savingsValue(g, myContribs, today),
       })),
+      yieldRules: YIELD_RULES,
       eligibility: creditEligibility(myContribs.filter((c) => !goals.find((g) => g.id === c.goalId)?.lockedByCreditId), !!credit),
       creditRules: CREDIT_RULES,
       credit: lastCredit ? { ...lastCredit, installmentsList: insts.sort((a, b) => a.dueDate.localeCompare(b.dueDate)), next: nextUnpaid(insts) } : undefined,
@@ -150,7 +153,7 @@ export class PassportApp {
     return { suggestion, monthlyFreeCash: free, explanation };
   }
 
-  async createGoal(userId: string, input: { name: string; targetMajor: number; dueDate: string; frequency: Frequency; contributionMajor: number }) {
+  async createGoal(userId: string, input: { name: string; targetMajor: number; dueDate: string; frequency: Frequency; contributionMajor: number; savingsAsset?: SavingsAsset }) {
     const user = await this.belo.getUser(userId);
     const goal = createGoal(
       {
@@ -160,6 +163,7 @@ export class PassportApp {
         dueDate: input.dueDate,
         frequency: input.frequency,
         contribution: fromMajor(input.contributionMajor, user.homeCurrency),
+        savingsAsset: input.savingsAsset ?? "COLt",
       },
       this.today(),
     );
@@ -170,8 +174,8 @@ export class PassportApp {
 
   setGoalStatus(userId: string, goalId: string, to: "activa" | "pausada") {
     const i = this.state.goals.findIndex((g) => g.id === goalId && g.userId === userId);
-    if (i < 0) throw new DomainError("Meta no encontrada");
-    if (this.state.goals[i].lockedByCreditId) throw new DomainError("Esta meta pertenece a un crédito y no se puede pausar");
+    if (i < 0) throw new DomainError("Alcancía no encontrada");
+    if (this.state.goals[i].lockedByCreditId) throw new DomainError("Esta alcancía pertenece a un crédito y no se puede pausar");
     this.state.goals[i] = transitionGoal(this.state.goals[i], to);
     this.log(userId, `meta_${to}`, goalId);
     return this.state.goals[i];

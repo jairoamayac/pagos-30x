@@ -41,6 +41,8 @@ export interface Transaction {
 }
 
 export type GoalStatus = "activa" | "pausada" | "cumplida";
+/** Dónde se guarda el ahorro de una alcancía (ver yield.ts). */
+export type SavingsAsset = "COLt" | "USDC";
 export type Frequency = "semanal" | "quincenal" | "mensual";
 
 export interface Goal {
@@ -53,7 +55,8 @@ export interface Goal {
   frequency: Frequency;
   status: GoalStatus;
   createdAt: string;
-  lockedByCreditId?: string; // meta creada por un crédito constructor
+  lockedByCreditId?: string; // alcancía creada por un crédito constructor
+  savingsAsset?: SavingsAsset; // sin valor = no genera rendimiento (p. ej., la del crédito)
 }
 
 export interface Contribution {

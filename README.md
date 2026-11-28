@@ -2,7 +2,7 @@
 
 > Hackathon 30x · reto **Plata sin fronteras**. Prototipo con **datos simulados**: no usa datos reales ni mueve plata real.
 
-La persona sin historial ahorra para una meta, convierte ese ahorro en su primer microcrédito y se lleva a cualquier banco de la región un **extracto verificable firmado por belo** con sus pagos, ingresos y ahorro. El banco lo verifica en segundos; si alguien cambia un número, la verificación dice **Alterado**.
+La persona sin historial ahorra en una alcancía que genera rendimiento (en pesos o dólares digitales), convierte ese ahorro en su primer microcrédito y se lleva a cualquier banco de la región un **extracto verificable firmado por belo** con sus pagos, ingresos y ahorro. El banco lo verifica en segundos; si alguien cambia un número, la verificación dice **Alterado**.
 
 ## Correrlo
 
@@ -19,7 +19,7 @@ Sin `ANTHROPIC_API_KEY` la app funciona igual: usa reglas y plantillas. Con la l
 ## Guion de la demo (3 minutos)
 
 1. **Inicio**: María (@maria.lima, peruana en Bogotá) ya tiene movimientos en belo: nivel "Constante".
-2. **Metas → Nueva**: "Portátil, $2.000.000". La IA propone el aporte según lo que le queda libre. Confirmar.
+2. **Alcancías → Nueva**: "Portátil, $2.000.000", guardada en pesos digitales (COLt). La IA propone el aporte según lo que le queda libre. Confirmar. El ahorro muestra sus rendimientos (simulados, variables, no garantizados).
 3. Barra de demo **+4 sem** dos veces: 8 aportes a tiempo.
 4. **Crédito**: ya está disponible. Pedir $500.000 en 3 cuotas. Confirmar.
 5. **+4 sem** y pagar una cuota, dos veces.
@@ -32,7 +32,7 @@ Sin `ANTHROPIC_API_KEY` la app funciona igual: usa reglas y plantillas. Con la l
 
 ```
 app/                    Next.js: páginas delgadas + rutas API delgadas
-src/domain/             Núcleo puro: metas, crédito constructor, pasaporte y puntaje (sin frameworks)
+src/domain/             Núcleo puro: alcancías y su rendimiento, crédito constructor, pasaporte y puntaje (sin frameworks)
 src/ports/              Interfaces: BeloPort, AnchorPort
 src/adapters/           MockBeloAdapter (hoy), MemoryAnchor, EvmAnchor (testnet)
 src/attestation/        Extracto: builder, canonicalización, SHA-256 + sal, firma Ed25519, verificación
@@ -76,8 +76,8 @@ Demo en línea: https://pasaporte-belo-546291204818.us-east1.run.app
 
 ## Pendientes conocidos
 
-- [ ] Colores: los tokens están en `app/globals.css` (`--brand`, etc.). Ajustarlos a la paleta real de belo.
-- [ ] `EvmAnchor` no se probó contra una red real: desplegar `contracts/PassportAnchor.sol` en una testnet y probar.
+- [ ] `EvmAnchor` está probado contra una red local (anvil); falta desplegar `contracts/PassportAnchor.sol` en Base Sepolia.
+- [ ] Las tasas de rendimiento son de demostración (`src/domain/yield.ts`): COLt con la tasa que mostraba la app de belo el 28 nov 2026, USDC con un supuesto.
 - [ ] El estado de la demo vive en memoria: se reinicia al redeployar. Para algo persistente, Postgres (Supabase).
 - [ ] La sesión es fija (María). En producción, la sesión de belo.
 - [ ] Las tasas de cambio son de demostración (`src/domain/util.ts`).

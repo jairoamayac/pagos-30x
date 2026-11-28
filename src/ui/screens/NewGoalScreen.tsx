@@ -2,15 +2,21 @@
 
 import { useState } from "react";
 import { formatMoney, toMajor } from "../../domain/util";
-import type { Frequency } from "../../domain/types";
+import type { Frequency, SavingsAsset } from "../../domain/types";
+import { SAVINGS_ASSETS, YIELD_RULES } from "../../domain/yield";
 import { api, type Suggestion } from "../api";
-import { AiNote, AppShell, Back, ConfirmSheet, ErrorBox, fmtDate, notifyChanged, useDashboard } from "../components";
+import { AiNote, AppShell, Back, ConfirmSheet, ErrorBox, fmtDate, notifyChanged, pct, useDashboard } from "../components";
 
 const FREQS: { id: Frequency; label: string }[] = [
   { id: "semanal", label: "Semanal" },
   { id: "quincenal", label: "Quincenal" },
   { id: "mensual", label: "Mensual" },
 ];
+
+const ASSET_HINT: Record<SavingsAsset, string> = {
+  COLt: "Tu ahorro queda en pesos, igual que tu alcancía: no depende del dólar.",
+  USDC: "Tu ahorro queda en dólares: te protege de la devaluación, pero su valor en pesos sube y baja con el dólar.",
+};
 
 const addMonths = (iso: string, m: number) => {
   const d = new Date(iso + "T12:00:00Z");
@@ -24,6 +30,7 @@ export default function NewGoalScreen() {
   const [target, setTarget] = useState("2000000");
   const [due, setDue] = useState<string>();
   const [freq, setFreq] = useState<Frequency>("semanal");
+  const [asset, setAsset] = useState<SavingsAsset>("COLt");
   const [sug, setSug] = useState<Suggestion>();
   const [contribution, setContribution] = useState("");
   const [error, setError] = useState<string>();
@@ -51,7 +58,7 @@ export default function NewGoalScreen() {
   return (
     <AppShell active="/metas/nueva" today={data?.today}>
       <Back />
-      <header className="top"><h1>Nueva meta</h1></header>
+      <header className="top"><h1>Nueva alcancía</h1></header>
       <main className="content">
         <section className="card stack">
           <div className="field">
@@ -74,6 +81,17 @@ export default function NewGoalScreen() {
               ))}
             </div>
           </div>
+          <div className="field">
+            <label id="asset-label">¿Dónde se guarda tu ahorro?</label>
+            <div className="segmented" role="group" aria-labelledby="asset-label">
+              {SAVINGS_ASSETS.map((a) => (
+                <button key={a} type="button" aria-pressed={asset === a} onClick={() => setAsset(a)}>
+                  {YIELD_RULES.assets[a].label} · {pct(YIELD_RULES.assets[a].apy)}
+                </button>
+              ))}
+            </div>
+            <div className="tiny">{ASSET_HINT[asset]} Rendimiento anual estimado y variable: no está garantizado.</div>
+          </div>
           {!sug && <button className="btn" disabled={busy || !name.trim() || !targetNum || !dueDate} onClick={calculate}>{busy ? "Calculando…" : "Calcular mi aporte"}</button>}
           <ErrorBox message={error} />
         </section>
@@ -93,18 +111,20 @@ export default function NewGoalScreen() {
 
       {confirming && sug && (
         <ConfirmSheet
-          title="Confirma tu meta"
+          title="Confirma tu alcancía"
           rows={[
-            ["Meta", name],
+            ["Alcancía", name],
             ["Monto", formatMoney({ amount: targetNum * 100, currency: "COP" })],
             ["Fecha", fmtDate(dueDate)],
             ["Aporte", `${formatMoney({ amount: contribNum * 100, currency: "COP" })} ${FREQS.find((f) => f.id === freq)!.label.toLowerCase()}`],
+            ["Se guarda en", `${YIELD_RULES.assets[asset].label} (${YIELD_RULES.assets[asset].ticker})`],
+            ["Rendimiento", `${pct(YIELD_RULES.assets[asset].apy)} anual, variable`],
           ]}
-          note="Los aportes se apartan de tu saldo en cada fecha. Puedes pausarlos cuando quieras."
+          note={`Los aportes se apartan de tu saldo en cada fecha y puedes pausarlos cuando quieras. El rendimiento es variable y no está garantizado${asset === "USDC" ? "; el valor en pesos cambia con el dólar" : ""}. Prototipo con datos simulados.`}
           confirmLabel="Confirmar y programar"
           onCancel={() => setConfirming(false)}
           onConfirm={async () => {
-            const g = await api.createGoal({ name, targetMajor: targetNum, dueDate, frequency: freq, contributionMajor: contribNum });
+            const g = await api.createGoal({ name, targetMajor: targetNum, dueDate, frequency: freq, contributionMajor: contribNum, savingsAsset: asset });
             notifyChanged();
             window.location.assign(`/metas/${g.id}`);
           }}

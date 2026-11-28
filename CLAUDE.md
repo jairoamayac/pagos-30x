@@ -6,7 +6,7 @@ Contexto permanente del proyecto. Léelo completo antes de cambiar código.
 
 **Hackathon 30x, reto "Plata sin fronteras" (sponsor: belo).** Entregables: pitch, demo en vivo y repositorio público. Se evalúa: impacto en el reto (30 %), innovación y uso intencional de IA (20 %), viabilidad técnica de punta a punta (20 %), viabilidad de implementación para belo (20 %) y presentación (10 %).
 
-**En una frase:** dentro de belo, la persona sin historial ahorra para una meta, convierte ese ahorro en su primer microcrédito y se lleva a cualquier banco de la región un extracto verificable, firmado por belo, de sus pagos, ingresos y ahorro.
+**En una frase:** dentro de belo, la persona sin historial ahorra en una alcancía con rendimiento, convierte ese ahorro en su primer microcrédito y se lleva a cualquier banco de la región un extracto verificable, firmado por belo, de sus pagos, ingresos y ahorro.
 
 **Problema:** sin historial no hay crédito, y sin crédito no hay historial. El migrante además empieza de cero en cada país: su historial no cruza fronteras. Los bancos no pueden verificar un PDF ni un pantallazo.
 
@@ -14,7 +14,7 @@ Contexto permanente del proyecto. Léelo completo antes de cambiar código.
 
 ## 2. Producto: tres niveles + extracto
 
-1. **Metas de ahorro.** Nombre, monto, fecha y aporte programado (semanal, quincenal o mensual). La persona lo configura y lo puede pausar. Cada aporte a tiempo suma al historial.
+1. **Alcancías (ahorro con rendimiento).** Nombre, monto, fecha y aporte programado (semanal, quincenal o mensual). La persona lo configura y lo puede pausar. Cada aporte a tiempo suma al historial. Usamos "Alcancías" porque belo ya tiene esa función en su app. La persona elige dónde se guarda el ahorro: **COLt** (pesos digitales, 14,24 % anual que mostraba la app de belo en Colombia el 28 nov 2026) o **USDC** (dólares digitales, 6 % como supuesto de demostración). El rendimiento es simulado, variable y no garantizado (`YIELD_RULES` en `src/domain/yield.ts`). **No suma al puntaje** y **la alcancía bloqueada del crédito constructor no genera rendimiento**, para que belo siga sin arriesgar plata.
 2. **Crédito constructor.** Se habilita con 8 aportes a tiempo y al menos 85 % de puntualidad. El monto queda bloqueado en un ahorro a nombre de la persona; ella paga cuotas mensuales (tarifa del 3 %) y al terminar se libera el ahorro. Belo no arriesga plata. Primer crédito: máximo 1,5 veces el ingreso mensual promedio.
 3. **Crédito con garantía en dólares.** Solo va en el pitch como siguiente fase. **No implementar.**
 4. **Extracto verificable.** La persona elige qué datos compartir, con qué banco y por cuánto tiempo (1 a 90 días), y puede revocarlo. Belo lo firma (Ed25519) y ancla su huella (SHA-256 con sal) en un registro público. El banco verifica y ve uno de cinco estados: **Auténtico, Alterado, Vencido, Revocado o No registrado**.
@@ -25,7 +25,7 @@ Contexto permanente del proyecto. Léelo completo antes de cambiar código.
 
 | Vía | Cómo gana belo | Cuándo |
 |---|---|---|
-| Retención y saldo | Las metas dejan saldo en belo y aumentan el uso de dólares digitales; quien construye su historial ahí no se va | Desde el inicio |
+| Retención y saldo | Las alcancías con rendimiento (COLt o USDC) dejan saldo en belo y aumentan el uso de dólares digitales; quien construye su historial ahí no se va | Desde el inicio |
 | Tarifa del microcrédito | Tarifa baja y riesgo casi nulo, porque el monto queda bloqueado | Cuando belo pueda prestar en cada país, solo o con un aliado con licencia |
 | Verificación para entidades | El banco paga por verificar o consultar vía API, siempre con consentimiento | Con bancos aliados |
 
@@ -47,7 +47,8 @@ app/                  Páginas y rutas API DELGADAS. Solo delegan.
   api/**/route.ts     → llaman a handlers.<nombre>(req, params)
 src/domain/           Núcleo puro y determinístico. Sin I/O. Aquí viven las reglas.
   types.ts            Entidades. Montos SIEMPRE en enteros de la unidad mínima (centavos).
-  goals.ts            Metas: máquina de estados, puntualidad (1 día de gracia), sugerencia de aporte
+  goals.ts            Alcancías (en código, "goals"): máquina de estados, puntualidad (1 día de gracia), sugerencia de aporte
+  yield.ts            Rendimiento de las alcancías por activo (COLt/USDC), interés compuesto diario, determinístico
   credit.ts           Crédito constructor: elegibilidad (CREDIT_RULES), plan de cuotas, estados
   passport.ts         Señales, detección de plata circular, puntaje y niveles
   util.ts             Fechas, conversión con tasas DEMO, formato, ids de 128 bits
@@ -100,18 +101,18 @@ npm run demo:offline   # servidor de pruebas sin Next.js, puerto 3100
 
 ## 9. Guion de la demo (no romperlo)
 
-Inicio (María, nivel Constante) → nueva meta "Portátil, $2.000.000" con aporte sugerido → +4 sem dos veces (8 aportes) → pedir crédito de $500.000 en 3 cuotas → +4 sem y pagar una cuota, dos veces (el puntaje llega a unos 76, "Listo para crédito") → Pasaporte (se ve la alerta del ingreso circular) → Compartir (QR) → portal del banco: **Auténtico** → simular edición: **Alterado** → Mis permisos: revocar.
+Inicio (María, nivel Constante) → nueva alcancía "Portátil, $2.000.000" en pesos digitales (COLt) con aporte sugerido → +4 sem dos veces (8 aportes) → pedir crédito de $500.000 en 3 cuotas → +4 sem y pagar una cuota, dos veces (el puntaje llega a unos 76, "Listo para crédito") → Pasaporte (se ve la alerta del ingreso circular) → Compartir (QR) → portal del banco: **Auténtico** → simular edición: **Alterado** → Mis permisos: revocar.
 
 Cualquier cambio debe mantener este guion funcionando. Las pruebas en `tests/core.test.ts` lo cubren; si cambias una regla, actualiza la prueba conscientemente.
 
 ## 10. Pendientes, por prioridad
 
-1. Correr `npm install && npm run dev` y corregir lo que falle en Next.js (las pantallas y la API ya se probaron con el servidor de pruebas, pero Next.js no).
-2. Ajustar los tokens de `app/globals.css` a la paleta de belo, con capturas de la app.
-3. Desplegar `PassportAnchor.sol` en una testnet (Foundry), probar `EvmAnchor` y activar `ANCHOR_MODE=evm`.
-4. Desplegar en Vercel. Ojo: el estado está en memoria, así que usar una sola instancia o pasar a Postgres (Supabase).
-5. Grabar un video de respaldo de la demo.
-6. Opcional: segundo usuario de demo (por ejemplo, un venezolano en Lima) para mostrar el ángulo transfronterizo.
+Hecho: app en Next.js verificada de punta a punta · paleta oscura con menta tomada de capturas de la app de belo · contrato probado con Foundry y `EvmAnchor` contra anvil · despliegue en Google Cloud Run con deploy automático en cada push a `main` (ver README) · video de respaldo · alcancías con rendimiento.
+
+1. Desplegar `PassportAnchor.sol` en Base Sepolia y activar `ANCHOR_MODE=evm` (falta cargar ETH de prueba en la billetera de `.env.local`).
+2. Volver a grabar el video de respaldo con las alcancías y la paleta nueva (`~/pagos-30x/video`, fuera del repo).
+3. Opcional: segundo usuario de demo (por ejemplo, un venezolano en Lima) para mostrar el ángulo transfronterizo.
+4. Opcional: estado persistente (Postgres) si se quiere más de una instancia en Cloud Run.
 
 ## 11. Fuera de alcance
 

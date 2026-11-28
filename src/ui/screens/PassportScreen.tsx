@@ -4,7 +4,7 @@ import { AiNote, AppShell, Back, ErrorBox, Loading, ProgressBar, ScoreRing, useD
 
 const PARTS: { key: "history" | "incomeRegularity" | "contributions" | "installments" | "recurring"; label: string; explain?: string }[] = [
   { key: "incomeRegularity", label: "Ingresos constantes", explain: "ingresos" },
-  { key: "contributions", label: "Aportes a tus metas", explain: "aportes" },
+  { key: "contributions", label: "Aportes a tus alcancías", explain: "aportes" },
   { key: "installments", label: "Cuotas a tiempo", explain: "cuotas" },
   { key: "recurring", label: "Pagos que nunca fallan", explain: "pagos_recurrentes" },
   { key: "history", label: "Tiempo con belo" },

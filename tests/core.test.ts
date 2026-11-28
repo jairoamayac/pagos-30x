@@ -50,6 +50,11 @@ test("flujo completo: meta → aportes → crédito → cuotas → extracto aut�
   const d1 = await app.dashboard(U);
   assert.equal(d1.eligibility.onTime, 8);
   assert.equal(d1.eligibility.eligible, true);
+  // La alcancía se guarda en COLt por defecto y genera rendimiento; no cambia el puntaje.
+  const savings = d1.goals[0].savings!;
+  assert.equal(savings.asset, "COLt");
+  assert.equal(savings.principal.amount, 64_000_000, "8 aportes de $80.000");
+  assert.ok(savings.earned.amount > 0, "genera rendimiento");
 
   await assert.rejects(() => app.requestCredit(U, 50_000_000, 3), /máximo/);
   await app.requestCredit(U, 500_000, 3);
@@ -59,6 +64,8 @@ test("flujo completo: meta → aportes → crédito → cuotas → extracto aut�
   app.payNext(U);
   const d2 = await app.dashboard(U);
   assert.equal(d2.snapshot.signals.installmentsOnTime, 2);
+  const locked = d2.goals.find((g) => g.lockedByCreditId)!;
+  assert.equal(locked.savings, undefined, "el ahorro del crédito no genera rendimiento");
   assert.ok(d2.snapshot.score > d0.snapshot.score, `el puntaje sube (${d0.snapshot.score} → ${d2.snapshot.score})`);
   assert.notEqual(d2.snapshot.level, "historial_solido", "2 cuotas no bastan para el nivel máximo");
 

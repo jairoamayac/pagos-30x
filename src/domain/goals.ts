@@ -1,4 +1,4 @@
-import type { Contribution, Frequency, Goal, GoalStatus, Money } from "./types";
+import type { Contribution, Frequency, Goal, GoalStatus, Money, SavingsAsset } from "./types";
 import { addDays, daysBetween, newId } from "./util";
 
 export const FREQUENCY_DAYS: Record<Frequency, number> = { semanal: 7, quincenal: 15, mensual: 30 };
@@ -16,7 +16,7 @@ const GOAL_TRANSITIONS: Record<GoalStatus, GoalStatus[]> = {
 
 export const transitionGoal = (goal: Goal, to: GoalStatus): Goal => {
   if (!GOAL_TRANSITIONS[goal.status].includes(to)) {
-    throw new DomainError(`La meta no puede pasar de "${goal.status}" a "${to}"`);
+    throw new DomainError(`La alcancía no puede pasar de "${goal.status}" a "${to}"`);
   }
   return { ...goal, status: to };
 };
@@ -38,15 +38,16 @@ export interface NewGoalInput {
   contribution: Money;
   frequency: Frequency;
   lockedByCreditId?: string;
+  savingsAsset?: SavingsAsset;
 }
 
 export const createGoal = (input: NewGoalInput, now: string): Goal => {
-  if (!input.name.trim()) throw new DomainError("La meta necesita un nombre");
-  if (input.target.amount <= 0) throw new DomainError("El monto de la meta debe ser mayor a cero");
+  if (!input.name.trim()) throw new DomainError("La alcancía necesita un nombre");
+  if (input.target.amount <= 0) throw new DomainError("El monto de la alcancía debe ser mayor a cero");
   if (input.contribution.amount <= 0) throw new DomainError("El aporte debe ser mayor a cero");
   if (input.contribution.currency !== input.target.currency)
-    throw new DomainError("El aporte y la meta deben estar en la misma moneda");
-  if (daysBetween(now, input.dueDate) <= 0) throw new DomainError("La fecha de la meta debe ser futura");
+    throw new DomainError("El aporte y la alcancía deben estar en la misma moneda");
+  if (daysBetween(now, input.dueDate) <= 0) throw new DomainError("La fecha de la alcancía debe ser futura");
   return {
     id: newId("goal"),
     status: "activa",

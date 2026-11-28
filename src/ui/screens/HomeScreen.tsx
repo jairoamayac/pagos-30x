@@ -10,7 +10,7 @@ export default function HomeScreen() {
   const { snapshot: snap, eligibility: el } = data;
   const activeGoals = data.goals.filter((g) => g.status !== "cumplida" || g.lockedByCreditId);
   const step = !data.goals.length
-    ? { title: "Crea tu primera meta", text: "Cada aporte que cumplas a tiempo suma a tu historial.", href: "/metas/nueva", cta: "Crear meta" }
+    ? { title: "Crea tu primera alcancía", text: "Cada aporte que cumplas a tiempo suma a tu historial.", href: "/metas/nueva", cta: "Crear alcancía" }
     : data.credit?.status === "activa"
       ? { title: "Paga tu próxima cuota", text: data.credit.next ? `Vence el ${fmtDate(data.credit.next.dueDate)}.` : "", href: "/credito", cta: "Ver crédito" }
       : el.eligible && !data.credit
@@ -56,11 +56,11 @@ export default function HomeScreen() {
 
         <section className="card">
           <div className="row">
-            <h2>Mis metas</h2>
+            <h2>Mis alcancías</h2>
             <a className="btn ghost small" href="/metas/nueva">+ Nueva</a>
           </div>
           {activeGoals.length === 0 ? (
-            <p className="muted">Aún no tienes metas. Ahorrar para algo concreto es la forma más fácil de empezar tu historial.</p>
+            <p className="muted">Aún no tienes alcancías. Ahorrar para algo concreto es la forma más fácil de empezar tu historial, y tu ahorro genera rendimiento.</p>
           ) : (
             <div className="list">
               {data.goals.map((g) => (
@@ -71,7 +71,10 @@ export default function HomeScreen() {
                   </div>
                   <ProgressBar value={g.progress} label={`Progreso de ${g.name}`} />
                   <div className="row tiny">
-                    <span>{formatMoney(g.saved)} de {formatMoney(g.target)}</span>
+                    <span>
+                      {formatMoney(g.savings ? g.savings.value : g.saved)} de {formatMoney(g.target)}
+                      {g.savings && g.savings.earned.amount > 0 && <span className="gain"> · +{formatMoney(g.savings.earned)}</span>}
+                    </span>
                     {g.nextDate && <span>Próximo aporte {fmtDate(g.nextDate)}</span>}
                   </div>
                 </a>

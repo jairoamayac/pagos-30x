@@ -27,6 +27,9 @@ export const useDashboard = () => {
 
 export const notifyChanged = () => window.dispatchEvent(new Event("demo:changed"));
 
+/** Tasa anual como "14,24 %". */
+export const pct = (apy: number) => (apy * 100).toLocaleString("es-CO", { maximumFractionDigits: 2 }) + " %";
+
 export const fmtDate = (iso: string) =>
   new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso.slice(0, 10) + "T12:00:00Z"));
 
@@ -54,7 +57,7 @@ export const Icon = {
 
 const NAV = [
   { href: "/", label: "Inicio", icon: Icon.home },
-  { href: "/metas/nueva", label: "Metas", icon: Icon.goal },
+  { href: "/metas/nueva", label: "Alcancías", icon: Icon.goal },
   { href: "/credito", label: "Crédito", icon: Icon.credit },
   { href: "/historial", label: "Pasaporte", icon: Icon.passport },
 ];
@@ -118,7 +121,7 @@ export const ScoreRing = ({ score, label, onDark = false }: { score: number; lab
   return (
     <div className="ring" role="img" aria-label={`Puntaje ${score} de 100, nivel ${label}`}>
       <svg width="96" height="96" viewBox="0 0 96 96">
-        <circle cx="48" cy="48" r={r} fill="none" stroke={onDark ? "var(--on-brand-track)" : "var(--line)"} strokeWidth="8" />
+        <circle cx="48" cy="48" r={r} fill="none" stroke="var(--line)" strokeWidth="8" />
         <circle cx="48" cy="48" r={r} fill="none" stroke={onDark ? "var(--accent)" : "var(--brand)"} strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} />
       </svg>
       <div className="value">

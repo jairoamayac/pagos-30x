@@ -9,7 +9,7 @@ import { AppShell, Back, ConfirmSheet, ErrorBox, fmtDate, Loading, notifyChanged
 
 const FIELDS: { id: ShareableField; label: string; hint: string }[] = [
   { id: "ingresos", label: "Mis ingresos", hint: "Meses con ingresos y promedio mensual" },
-  { id: "aportes", label: "Aportes a metas", hint: "Cuántos cumpliste a tiempo" },
+  { id: "aportes", label: "Aportes a alcancías", hint: "Cuántos cumpliste a tiempo" },
   { id: "cuotas", label: "Cuotas de crédito", hint: "Cuántas pagaste a tiempo" },
   { id: "pagos_recurrentes", label: "Pagos recurrentes", hint: "Arriendo y envíos a tu familia" },
   { id: "paises", label: "Países", hint: "Dónde tienes movimientos" },

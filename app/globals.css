@@ -1,33 +1,40 @@
 /*
- * Tokens de diseño, tomados de la paleta pública de belo.app (nov 2026):
- * morado de acción #5717D4, morado profundo de sus secciones, verde menta #00FFB2
- * (la sonrisa del logo) como acento, y neutros casi negros. No se usa el logo.
+ * Tokens de diseño, tomados de capturas de la app de belo en Colombia (28 nov 2026):
+ * fondo #161616, tarjetas #262626, filas #393939, verde menta #45FFBE para acciones
+ * y rendimientos, texto secundario #A8A8A8. No se usa el logo ni marcas de belo.
  * Todo el color sale de aquí: cambiar estas variables cambia toda la interfaz.
  * Contraste AA verificado para cada par texto/fondo (texto ≥ 4,5:1, gráficos ≥ 3:1).
+ * El portal del banco (.bank) es otra marca y redefine estos tokens en claro (más abajo).
  */
 :root {
-  --brand: #5717d4;
-  --brand-strong: #2e0c8c;
-  --brand-soft: #f0eafd;
-  --accent: #00ffb2;           /* solo sobre morado: anillo y barras del hero */
-  --on-brand: #ffffff;
-  --on-brand-track: rgba(255, 255, 255, 0.25);
-  --ink: #0f0f0f;
-  --ink-2: #545454;
-  --ink-3: #6b6b6b;
-  --bg: #f5f5f5;
-  --surface: #ffffff;
-  --line: #e3e3e3;
-  --good: #16733f;
-  --good-soft: #e3f4ea;
-  --warn: #8a5a00;
-  --warn-soft: #fdf1dc;
-  --bad: #b42323;
-  --bad-soft: #fbe6e6;
-  --scrim: rgba(15, 15, 15, 0.5);
+  color-scheme: dark;
+  --brand: #45ffbe;            /* acciones, nav activo, barras, anillo */
+  --brand-strong: #2fe6a6;     /* hover */
+  --brand-soft: #1d3a31;       /* fondo de botones secundarios, notas de IA */
+  --brand-ink: #45ffbe;        /* texto de marca sobre fondos oscuros */
+  --on-brand: #0f0f0f;         /* texto sobre menta */
+  --accent: #45ffbe;
+  --ink: #ffffff;
+  --ink-2: #a8a8a8;
+  --ink-3: #8f8f8f;
+  --bg: #161616;
+  --surface: #262626;
+  --surface-2: #393939;        /* filas destacadas, segmento elegido */
+  --line: #3a3a3a;
+  --knob: #ffffff;             /* perilla de los interruptores */
+  --good: #45ffbe;
+  --good-soft: #173329;
+  --warn: #f5b74a;
+  --warn-soft: #3a2c12;
+  --bad: #ff7a7a;
+  --bad-soft: #3d1c1c;
+  --demo-bar: #000000;
+  --demo-chip: rgba(255, 255, 255, 0.14);
+  --demo-chip-hover: rgba(255, 255, 255, 0.24);
+  --scrim: rgba(0, 0, 0, 0.6);
   --radius: 20px;
   --radius-sm: 12px;
-  --shadow: 0 1px 2px rgba(15, 15, 15, 0.04), 0 8px 24px rgba(15, 15, 15, 0.06);
+  --shadow: none;
   --font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -39,10 +46,10 @@ button { font: inherit; }
 
 /* --- marco tipo app ---------------------------------------------------- */
 .app { max-width: 440px; margin: 0 auto; min-height: 100vh; background: var(--bg); position: relative; padding-bottom: 96px; }
-.demo-bar { background: var(--ink); color: #fff; font-size: 12px; padding: 6px 16px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.demo-bar { background: var(--demo-bar); color: var(--ink); font-size: 12px; padding: 6px 16px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .demo-bar > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.demo-bar button { white-space: nowrap; background: rgba(255, 255, 255, 0.14); color: #fff; border: 0; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
-.demo-bar button:hover { background: rgba(255, 255, 255, 0.24); }
+.demo-bar button { white-space: nowrap; background: var(--demo-chip); color: var(--ink); border: 0; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.demo-bar button:hover { background: var(--demo-chip-hover); }
 .top { padding: 20px 20px 8px; display: flex; align-items: center; justify-content: space-between; }
 .top h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
 .top .sub { color: var(--ink-2); font-size: 14px; }
@@ -50,7 +57,7 @@ button { font: inherit; }
 .content { padding: 8px 16px 16px; display: grid; gap: 14px; }
 
 /* --- piezas ------------------------------------------------------------- */
-.card { background: var(--surface); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.card { background: var(--surface); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); border: 1px solid var(--line); }
 .card h2 { font-size: 17px; margin: 0 0 4px; letter-spacing: -0.01em; }
 .card h3 { font-size: 15px; margin: 0; }
 .muted { color: var(--ink-2); font-size: 14px; }
@@ -58,27 +65,28 @@ button { font: inherit; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .stack { display: grid; gap: 10px; }
 .big-number { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; }
-.hero { background: linear-gradient(160deg, var(--brand) 0%, var(--brand-strong) 100%); color: var(--on-brand); }
-.hero .muted, .hero .tiny { color: rgba(255, 255, 255, 0.78); }
+.hero { background: var(--surface); color: var(--ink); }
+.hero .muted, .hero .tiny { color: var(--ink-2); }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--brand); color: #fff; font-weight: 600; cursor: pointer; width: 100%; font-size: 16px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--brand); color: var(--on-brand); font-weight: 600; cursor: pointer; width: 100%; font-size: 16px; }
 .btn:hover { background: var(--brand-strong); }
 .btn:disabled { background: var(--line); color: var(--ink-3); cursor: not-allowed; }
-.btn.secondary { background: var(--brand-soft); color: var(--brand-strong); }
-.btn.ghost { background: transparent; color: var(--brand-strong); }
+.btn.secondary { background: var(--brand-soft); color: var(--brand-ink); }
+.btn.ghost { background: transparent; color: var(--brand-ink); }
 .btn.danger { background: var(--bad-soft); color: var(--bad); }
 .btn.small { min-height: 36px; padding: 0 14px; font-size: 14px; width: auto; }
-.hero .btn { background: #fff; color: var(--brand-strong); }
+.hero .btn { background: var(--surface-2); color: var(--ink); }
 
-.badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; background: var(--brand-soft); color: var(--brand-strong); }
+.badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; background: var(--brand-soft); color: var(--brand-ink); }
 .badge.good { background: var(--good-soft); color: var(--good); }
 .badge.warn { background: var(--warn-soft); color: var(--warn); }
 .badge.bad { background: var(--bad-soft); color: var(--bad); }
 .badge.neutral { background: var(--line); color: var(--ink-2); }
+.gain { color: var(--good); }
 
 .bar { height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; }
 .bar > span { display: block; height: 100%; background: var(--brand); border-radius: 999px; transition: width 0.4s ease; }
-.hero .bar { background: var(--on-brand-track); }
+.hero .bar { background: var(--line); }
 .hero .bar > span { background: var(--accent); }
 
 .list { display: grid; }
@@ -91,23 +99,23 @@ button { font: inherit; }
 .field input:focus, .field select:focus { outline: none; border-color: var(--brand); }
 .segmented { display: grid; grid-auto-flow: column; gap: 6px; background: var(--bg); padding: 4px; border-radius: 999px; }
 .segmented button { border: 0; background: transparent; padding: 8px; border-radius: 999px; cursor: pointer; color: var(--ink-2); font-weight: 600; font-size: 14px; }
-.segmented button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.segmented button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); box-shadow: var(--shadow); }
 
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
 .toggle input { appearance: none; width: 46px; height: 28px; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; flex: none; transition: background 0.2s; }
-.toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--knob); transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 .toggle input:checked { background: var(--brand); }
 .toggle input:checked::after { left: 21px; }
 
 .ai-note { display: flex; gap: 10px; background: var(--brand-soft); color: var(--ink); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14px; }
-.ai-note .spark { color: var(--brand); flex: none; }
+.ai-note .spark { color: var(--brand-ink); flex: none; }
 .alert { background: var(--warn-soft); color: var(--warn); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14px; }
 .error { background: var(--bad-soft); color: var(--bad); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14px; }
 
 /* --- navegación inferior ------------------------------------------------ */
 .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); z-index: 10; }
 .nav a { display: grid; justify-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 6px 0; }
-.nav a[aria-current="page"] { color: var(--brand); }
+.nav a[aria-current="page"] { color: var(--brand-ink); }
 
 /* --- hoja de confirmación ---------------------------------------------- */
 .scrim { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
@@ -124,7 +132,15 @@ button { font: inherit; }
 .ring .value small { display: block; font-size: 11px; font-weight: 600; opacity: 0.8; margin-top: 2px; }
 
 /* --- portal del banco (otra marca: la del analista) ---------------------- */
-.bank { min-height: 100vh; background: #f3f4f6; color: #111827; }
+.bank {
+  color-scheme: light;
+  --ink: #111827; --ink-2: #4b5563; --ink-3: #6b7280;
+  --bg: #f3f4f6; --surface: #ffffff; --surface-2: #e5e7eb; --line: #e5e7eb;
+  --brand: #3f2fb8; --brand-strong: #32258f; --brand-soft: #ecebfb; --brand-ink: #32258f; --on-brand: #ffffff;
+  --good: #16733f; --good-soft: #e3f4ea; --warn: #8a5a00; --warn-soft: #fdf1dc; --bad: #b42323; --bad-soft: #fbe6e6;
+  --shadow: 0 1px 2px rgba(15, 15, 15, 0.04), 0 8px 24px rgba(15, 15, 15, 0.06);
+  min-height: 100vh; background: var(--bg); color: var(--ink);
+}
 .bank-top { background: #111827; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
 .bank-main { max-width: 880px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
 .bank .card { border-radius: 12px; }

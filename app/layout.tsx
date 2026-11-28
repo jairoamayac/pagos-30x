@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
 };
 
-export const viewport: Viewport = { themeColor: "#5717d4" /* = --brand en globals.css */, width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#161616" /* = --bg en globals.css */, width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -18,12 +18,12 @@ export type Suggestion = Awaited<ReturnType<PassportApp["suggestGoal"]>>;
 export type Verification = Awaited<ReturnType<PassportApp["verify"]>>;
 export type IssuedStatement = Awaited<ReturnType<PassportApp["issue"]>>;
 import type { SignedStatement } from "../attestation/signing";
-import type { Frequency, ShareableField } from "../domain/types";
+import type { Frequency, SavingsAsset, ShareableField } from "../domain/types";
 
 export const api = {
   dashboard: () => call<Dashboard>("/api/dashboard"),
   suggestGoal: (b: { name: string; targetMajor: number; dueDate: string; frequency: Frequency }) => post<Suggestion>("/api/goals/suggest", b),
-  createGoal: (b: { name: string; targetMajor: number; dueDate: string; frequency: Frequency; contributionMajor: number }) => post<{ id: string }>("/api/goals", b),
+  createGoal: (b: { name: string; targetMajor: number; dueDate: string; frequency: Frequency; contributionMajor: number; savingsAsset: SavingsAsset }) => post<{ id: string }>("/api/goals", b),
   goalStatus: (id: string, status: "activa" | "pausada") => post(`/api/goals/${id}/status`, { status }),
   requestCredit: (principalMajor: number, installments: number) => post("/api/credit", { principalMajor, installments, confirmed: true }),
   payInstallment: () => post("/api/credit/pay", { confirmed: true }),
