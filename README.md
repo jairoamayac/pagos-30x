@@ -64,6 +64,16 @@ Patrones usados: puertos y adaptadores, Strategy (fórmula versionada), máquina
 - Cada acción con plata o datos pasa por una pantalla de confirmación. Los aportes programados los configura la persona y los puede pausar.
 - Los ingresos que entran y salen de vuelta a la misma contraparte en 3 días o menos no cuentan.
 
+## Despliegue (Google Cloud Run)
+
+Demo en línea: https://pasaporte-belo-546291204818.us-east1.run.app
+
+- **Automático:** cada push a `main` corre las pruebas y, si pasan, despliega en Cloud Run (`.github/workflows/deploy.yml`). GitHub entra a Google con Workload Identity Federation: no hay llaves guardadas en el repo ni en GitHub, y solo este repositorio en `main` puede desplegar.
+- **Una sola instancia** (`--min-instances 1 --max-instances 1`): el estado de la demo vive en memoria y así se comparte entre todas las rutas.
+- **Llave de firma de producción** en Secret Manager (`belo-signing-key`), distinta de la local.
+- **Manual**, si hace falta: `gcloud run deploy pasaporte-belo --project pasaporte-belo-30x-demo --region us-east1 --source .` con las mismas opciones del workflow.
+- Antes de presentar: abrir la URL y tocar **Reiniciar**.
+
 ## Pendientes conocidos
 
 - [ ] Colores: los tokens están en `app/globals.css` (`--brand`, etc.). Ajustarlos a la paleta real de belo.
