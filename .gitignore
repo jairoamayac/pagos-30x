@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+.env.*.local
+*.pem
+.data/
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+dev-harness/dist/
+
+# Foundry
+contracts/out/
+contracts/cache/
+broadcast/

@@ -1,0 +1,38 @@
+{
+  "name": "pasaporte-financiero-belo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pasaporte Financiero: historial crediticio verificable y transfronterizo dentro de belo. Prototipo para el hackathon 30x, reto Plata sin fronteras.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "keys": "tsx scripts/generate-signing-key.ts",
+    "demo:offline": "tsx dev-harness/server.mts",
+    "test:evm": "PATH=\"$PATH:$HOME/.foundry/bin\" forge build && tsx --test tests/evm-anchor.test.ts",
+    "anchor:build": "PATH=\"$PATH:$HOME/.foundry/bin\" forge build && PATH=\"$PATH:$HOME/.foundry/bin\" forge test",
+    "anchor:deploy": "PATH=\"$PATH:$HOME/.foundry/bin\" forge build && tsx --env-file=.env.local scripts/deploy-anchor.ts"
+  },
+  "dependencies": {
+    "next": "^15.5.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "viem": "^2.37.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "esbuild": "^0.25.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

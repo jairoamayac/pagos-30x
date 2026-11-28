@@ -1,0 +1,9 @@
+{
+  "name": "Pasaporte Financiero (prototipo)",
+  "short_name": "Pasaporte",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f5fa",
+  "theme_color": "#5b3df5",
+  "lang": "es"
+}

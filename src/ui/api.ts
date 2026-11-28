@@ -1,0 +1,37 @@
+"use client";
+
+/** Cliente de la API interna. Las pantallas no llaman a fetch directamente. */
+export class ApiError extends Error {}
+
+const call = async <T,>(path: string, init?: RequestInit): Promise<T> => {
+  const res = await fetch(path, { ...init, headers: { "content-type": "application/json", ...init?.headers }, cache: "no-store" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data.error ?? "Algo salió mal");
+  return data as T;
+};
+const post = <T,>(path: string, body: unknown = {}) => call<T>(path, { method: "POST", body: JSON.stringify(body) });
+
+// Tipos de respuesta inferidos del servidor (solo tipos: no se empaqueta código del servidor).
+import type { PassportApp } from "../server/app";
+export type Dashboard = Awaited<ReturnType<PassportApp["dashboard"]>>;
+export type Suggestion = Awaited<ReturnType<PassportApp["suggestGoal"]>>;
+export type Verification = Awaited<ReturnType<PassportApp["verify"]>>;
+export type IssuedStatement = Awaited<ReturnType<PassportApp["issue"]>>;
+import type { SignedStatement } from "../attestation/signing";
+import type { Frequency, ShareableField } from "../domain/types";
+
+export const api = {
+  dashboard: () => call<Dashboard>("/api/dashboard"),
+  suggestGoal: (b: { name: string; targetMajor: number; dueDate: string; frequency: Frequency }) => post<Suggestion>("/api/goals/suggest", b),
+  createGoal: (b: { name: string; targetMajor: number; dueDate: string; frequency: Frequency; contributionMajor: number }) => post<{ id: string }>("/api/goals", b),
+  goalStatus: (id: string, status: "activa" | "pausada") => post(`/api/goals/${id}/status`, { status }),
+  requestCredit: (principalMajor: number, installments: number) => post("/api/credit", { principalMajor, installments, confirmed: true }),
+  payInstallment: () => post("/api/credit/pay", { confirmed: true }),
+  issue: (b: { fields: ShareableField[]; validDays: number; audience?: { bankCountry: string; language: string } }) =>
+    post<IssuedStatement>("/api/statements", { ...b, consent: true }),
+  revoke: (id: string) => post(`/api/statements/${id}/revoke`),
+  getStatement: (id: string) => call<SignedStatement>(`/api/statements/${id}`),
+  verify: (doc: SignedStatement) => post<Verification>("/api/verify", doc),
+  advance: (days: number) => post<{ today: string }>("/api/demo/advance", { days }),
+  reset: () => post("/api/demo/reset"),
+};
