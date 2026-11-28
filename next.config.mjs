@@ -23,6 +23,8 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // Servidor autocontenido para el contenedor de Cloud Run (ver Dockerfile).
+  output: "standalone",
   reactStrictMode: true,
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

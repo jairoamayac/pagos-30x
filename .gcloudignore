@@ -1,0 +1,16 @@
+# Lo que NO se sube a Google Cloud Build (gcloud run deploy --source).
+# Explícito para no depender de .gitignore: las llaves nunca salen de tu Mac.
+.gcloudignore
+.env
+.env.*
+!.env.example
+*.pem
+node_modules/
+.next/
+.git/
+contracts/out/
+contracts/cache/
+broadcast/
+dev-harness/dist/
+*.tsbuildinfo
+.DS_Store
