@@ -1,6 +1,6 @@
 import { z, ZodError } from "zod";
 import { DomainError } from "../domain/goals";
-import { DEMO_USER_ID, getApp } from "./container";
+import { DEMO_PROFILES, DEMO_USER_ID, getApp, type DemoProfile } from "./container";
 import type { SignedStatement } from "../attestation/signing";
 
 /**
@@ -19,8 +19,17 @@ const body = async <T>(req: Request, schema: z.ZodType<T>): Promise<T> => {
   return schema.parse(text ? JSON.parse(text) : {});
 };
 
-/** En la demo la sesión es fija. En producción: sesión de Belo (cookie HttpOnly + Secure). */
-const currentUser = (_req: Request) => DEMO_USER_ID;
+/**
+ * En la demo la "sesión" es una cookie con el perfil elegido (María o Jairo); sin cookie, María.
+ * Solo acepta perfiles conocidos, así que no se puede leer a otra persona cambiando la cookie.
+ * En producción: sesión de belo (cookie HttpOnly + Secure firmada por el servidor).
+ */
+const PROFILE_COOKIE = "demo_profile";
+const currentProfile = (req: Request): DemoProfile => {
+  const raw = req.headers.get("cookie")?.match(new RegExp(`(?:^|;\\s*)${PROFILE_COOKIE}=([a-z]+)`))?.[1];
+  return raw && raw in DEMO_PROFILES ? (raw as DemoProfile) : "maria";
+};
+const currentUser = (req: Request) => DEMO_PROFILES[currentProfile(req)] ?? DEMO_USER_ID;
 
 // Límite simple por proceso para emisión y verificación.
 const hits = new Map<string, number[]>();
@@ -48,6 +57,7 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const frequency = z.enum(["semanal", "quincenal", "mensual"]);
 const field = z.enum(["ingresos", "aportes", "cuotas", "pagos_recurrentes", "paises"]);
 const id = z.string().regex(/^[a-z]+_[a-f0-9]{32}$/);
+const venueId = z.string().regex(/^[a-z0-9-]{3,40}$/);
 
 export const handlers = {
   dashboard: handle(async (req) => (await getApp()).dashboard(currentUser(req))),
@@ -65,6 +75,39 @@ export const handlers = {
   goalStatus: handle(async (req, p) => {
     const b = await body(req, z.object({ status: z.enum(["activa", "pausada"]) }));
     return (await getApp()).setGoalStatus(currentUser(req), id.parse(p.id), b.status);
+  }),
+
+  // --- agente de rendimiento y mecanismos para mantener el ahorro --------------
+  grow: handle(async (req) => (await getApp()).grow(currentUser(req))),
+
+  goalAgent: handle(async (req, p) => (await getApp()).agentFor(currentUser(req), id.parse(p.id))),
+
+  /** La persona aprueba los límites del agente. Toda acción con plata igual pasa por confirmación. */
+  goalMandate: handle(async (req, p) => {
+    const b = await body(req, z.object({
+      maxRisk: z.enum(["bajo", "medio", "alto"]),
+      minApyDelta: z.number().min(0).max(0.05),
+      maxSwitchesPer90d: z.number().int().min(0).max(3),
+      confirmed: z.literal(true),
+    }));
+    const { confirmed: _c, ...mandate } = b;
+    return (await getApp()).setMandate(currentUser(req), id.parse(p.id), mandate);
+  }),
+
+  /** Mover el ahorro a otra opción: solo con confirmación explícita y dentro de los límites aprobados. */
+  goalSwitch: handle(async (req, p) => {
+    const b = await body(req, z.object({ toVenueId: venueId, confirmed: z.literal(true) }));
+    return (await getApp()).switchVenue(currentUser(req), id.parse(p.id), b.toVenueId);
+  }),
+
+  goalWithdraw: handle(async (req, p) => {
+    await body(req, z.object({ confirmed: z.literal(true) }));
+    return (await getApp()).withdrawGoal(currentUser(req), id.parse(p.id));
+  }),
+
+  prizeOptIn: handle(async (req) => {
+    const b = await body(req, z.object({ optIn: z.boolean(), confirmed: z.literal(true) }));
+    return (await getApp()).setPrizeOptIn(currentUser(req), b.optIn);
   }),
 
   requestCredit: handle(async (req) => {
@@ -117,6 +160,20 @@ export const handlers = {
     const b = await body(req, z.object({ days: z.number().int().min(1).max(120) }));
     return (await getApp()).advance(currentUser(req), b.days);
   }),
+
+  /** Cambia el perfil de la demo (María o Jairo). Solo guarda cuál se está viendo, nunca datos. */
+  profile: async (req: Request) => {
+    try {
+      const b = await body(req, z.object({ profile: z.enum(Object.keys(DEMO_PROFILES) as [DemoProfile, ...DemoProfile[]]) }));
+      const res = json({ profile: b.profile, userId: DEMO_PROFILES[b.profile] });
+      res.headers.append("set-cookie", `${PROFILE_COOKIE}=${b.profile}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`);
+      return res;
+    } catch (e) {
+      return json({ error: e instanceof ZodError ? "Perfil inválido" : "Solicitud inválida" }, 400);
+    }
+  },
+
+  currentProfile: handle(async (req) => ({ profile: currentProfile(req), userId: currentUser(req) })),
 
   reset: handle(async () => {
     (await getApp()).reset();

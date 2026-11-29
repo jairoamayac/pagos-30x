@@ -12,6 +12,8 @@ export class AnthropicClient implements LlmClient {
     private apiKey: string,
     readonly model: string = process.env.AI_MODEL ?? "claude-haiku-5-5",
     private timeoutMs = 12_000,
+    /** Vacío en AI_EFFORT = no enviar el parámetro (para modelos que no lo aceptan). */
+    private effort: string = process.env.AI_EFFORT ?? "low",
   ) {}
 
   async completeJson(system: string, user: string, maxTokens = 800): Promise<string> {
@@ -22,7 +24,15 @@ export class AnthropicClient implements LlmClient {
         method: "POST",
         signal: ctrl.signal,
         headers: { "content-type": "application/json", "x-api-key": this.apiKey, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({ model: this.model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
+        // Sin `temperature`: los modelos Claude 5 la rechazan. El determinismo viene de las reglas, la validación
+        // de cifras y la plantilla de respaldo. `effort: low` mantiene cortas estas respuestas de JSON pequeño.
+        body: JSON.stringify({
+          model: this.model,
+          max_tokens: maxTokens,
+          system,
+          messages: [{ role: "user", content: user }],
+          ...(this.effort ? { output_config: { effort: this.effort } } : {}),
+        }),
       });
       if (!res.ok) throw new Error(`LLM ${res.status}`);
       const body = (await res.json()) as { content: { type: string; text?: string }[] };

@@ -1,14 +1,16 @@
 "use client";
 
 import { formatMoney } from "../../domain/util";
-import { AppShell, ErrorBox, fmtDate, Icon, Loading, ProgressBar, ScoreRing, useDashboard } from "../components";
+import { AppShell, ErrorBox, fmtDate, Icon, Loading, ProfileSwitch, ProgressBar, ScoreRing, useDashboard } from "../components";
 
 export default function HomeScreen() {
   const { data, error } = useDashboard();
   if (!data) return <AppShell active="/"><Loading /><div className="content"><ErrorBox message={error} /></div></AppShell>;
 
   const { snapshot: snap, eligibility: el } = data;
-  const activeGoals = data.goals.filter((g) => g.status !== "cumplida" || g.lockedByCreditId);
+  // Las retiradas ya no tienen plata: se ven solo en su detalle.
+  const listed = data.goals.filter((g) => g.status !== "retirada");
+  const best = Math.max(0, ...listed.filter((g) => !g.lockedByCreditId).map((g) => g.streak));
   const step = !data.goals.length
     ? { title: "Crea tu primera alcancía", text: "Cada aporte que cumplas a tiempo suma a tu historial.", href: "/metas/nueva", cta: "Crear alcancía" }
     : data.credit?.status === "activa"
@@ -30,6 +32,11 @@ export default function HomeScreen() {
       </header>
 
       <main className="content">
+        <section className="row" style={{ gap: 10 }} aria-label="Perfil de la demo">
+          <span className="tiny">Ver la demo como</span>
+          <ProfileSwitch />
+        </section>
+
         <section className="card hero" aria-label="Tu pasaporte financiero">
           <div className="row">
             <div className="stack" style={{ gap: 6 }}>
@@ -59,11 +66,11 @@ export default function HomeScreen() {
             <h2>Mis alcancías</h2>
             <a className="btn ghost small" href="/metas/nueva">+ Nueva</a>
           </div>
-          {activeGoals.length === 0 ? (
+          {listed.length === 0 ? (
             <p className="muted">Aún no tienes alcancías. Ahorrar para algo concreto es la forma más fácil de empezar tu historial, y tu ahorro genera rendimiento.</p>
           ) : (
             <div className="list">
-              {data.goals.map((g) => (
+              {listed.map((g) => (
                 <a key={g.id} href={`/metas/${g.id}`} className="stack" style={{ gap: 8 }}>
                   <div className="row">
                     <strong>{g.name}</strong>
@@ -73,14 +80,23 @@ export default function HomeScreen() {
                   <div className="row tiny">
                     <span>
                       {formatMoney(g.savings ? g.savings.value : g.saved)} de {formatMoney(g.target)}
-                      {g.savings && g.savings.earned.amount > 0 && <span className="gain"> · +{formatMoney(g.savings.earned)}</span>}
+                      {g.savings && g.savings.earned.amount > 0 && <span className="gain nowrap"> · +{formatMoney(g.savings.earned)}</span>}
                     </span>
-                    {g.nextDate && <span>Próximo aporte {fmtDate(g.nextDate)}</span>}
+                    {g.nextDate && <span className="nowrap">Próximo {fmtDate(g.nextDate)}</span>}
                   </div>
                 </a>
               ))}
             </div>
           )}
+        </section>
+
+        <section className="card stack" aria-label="Crecer">
+          <div className="row">
+            <h2 className="row" style={{ gap: 6, justifyContent: "flex-start" }}><Icon.grow /> Haz crecer tu ahorro</h2>
+            {best > 0 && <span className="badge good"><Icon.flame /> Racha de {best}</span>}
+          </div>
+          <p className="muted" style={{ margin: 0 }}>Tasa extra por constancia, ahorro con premios y natillera con tus amigos. Tu agente busca la mejor tasa y tú decides.</p>
+          <a className="btn secondary" href="/crecer">Ir a Crecer</a>
         </section>
 
         <section className="card row">

@@ -9,9 +9,10 @@ export const GRACE_DAYS = 1;
 // --- Máquina de estados -----------------------------------------------------
 
 const GOAL_TRANSITIONS: Record<GoalStatus, GoalStatus[]> = {
-  activa: ["pausada", "cumplida"],
-  pausada: ["activa"],
-  cumplida: [],
+  activa: ["pausada", "cumplida", "retirada"],
+  pausada: ["activa", "retirada"],
+  cumplida: ["retirada"],
+  retirada: [],
 };
 
 export const transitionGoal = (goal: Goal, to: GoalStatus): Goal => {

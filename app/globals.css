@@ -48,7 +48,7 @@ button { font: inherit; }
 .app { max-width: 440px; margin: 0 auto; min-height: 100vh; background: var(--bg); position: relative; padding-bottom: 96px; }
 .demo-bar { background: var(--demo-bar); color: var(--ink); font-size: 12px; padding: 6px 16px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .demo-bar > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.demo-bar button { white-space: nowrap; background: var(--demo-chip); color: var(--ink); border: 0; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.demo-bar button { white-space: nowrap; background: var(--demo-chip); color: var(--ink); border: 0; border-radius: 999px; padding: 6px 12px; min-height: 36px; font-size: 12px; cursor: pointer; }
 .demo-bar button:hover { background: var(--demo-chip-hover); }
 .top { padding: 20px 20px 8px; display: flex; align-items: center; justify-content: space-between; }
 .top h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
@@ -74,10 +74,10 @@ button { font: inherit; }
 .btn.secondary { background: var(--brand-soft); color: var(--brand-ink); }
 .btn.ghost { background: transparent; color: var(--brand-ink); }
 .btn.danger { background: var(--bad-soft); color: var(--bad); }
-.btn.small { min-height: 36px; padding: 0 14px; font-size: 14px; width: auto; }
+.btn.small { min-height: 44px; padding: 0 14px; font-size: 14px; width: auto; }
 .hero .btn { background: var(--surface-2); color: var(--ink); }
 
-.badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; background: var(--brand-soft); color: var(--brand-ink); }
+.badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; background: var(--brand-soft); color: var(--brand-ink); white-space: nowrap; flex: none; }
 .badge.good { background: var(--good-soft); color: var(--good); }
 .badge.warn { background: var(--warn-soft); color: var(--warn); }
 .badge.bad { background: var(--bad-soft); color: var(--bad); }
@@ -98,7 +98,7 @@ button { font: inherit; }
 .field input, .field select { height: 48px; border-radius: var(--radius-sm); border: 1.5px solid var(--line); padding: 0 14px; font: inherit; background: var(--surface); color: var(--ink); }
 .field input:focus, .field select:focus { outline: none; border-color: var(--brand); }
 .segmented { display: grid; grid-auto-flow: column; gap: 6px; background: var(--bg); padding: 4px; border-radius: 999px; }
-.segmented button { border: 0; background: transparent; padding: 8px; border-radius: 999px; cursor: pointer; color: var(--ink-2); font-weight: 600; font-size: 14px; }
+.segmented button { border: 0; background: transparent; padding: 8px; min-height: 44px; border-radius: 999px; cursor: pointer; color: var(--ink-2); font-weight: 600; font-size: 14px; }
 .segmented button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); box-shadow: var(--shadow); }
 
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
@@ -113,17 +113,17 @@ button { font: inherit; }
 .error { background: var(--bad-soft); color: var(--bad); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14px; }
 
 /* --- navegación inferior ------------------------------------------------ */
-.nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); z-index: 10; }
+.nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 4px calc(8px + env(safe-area-inset-bottom)); z-index: 10; }
 .nav a { display: grid; justify-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 6px 0; }
 .nav a[aria-current="page"] { color: var(--brand-ink); }
 
 /* --- hoja de confirmación ---------------------------------------------- */
 .scrim { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
-.sheet { background: var(--surface); width: 100%; max-width: 440px; border-radius: 24px 24px 0 0; padding: 24px 20px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
+.sheet { background: var(--surface); width: 100%; max-width: 440px; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; padding: 24px 20px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
 .sheet h2 { margin: 0; font-size: 20px; }
-.sheet dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 15px; }
+.sheet dl { margin: 0; display: grid; grid-template-columns: minmax(110px, 2fr) 3fr; gap: 8px 12px; font-size: 15px; }
 .sheet dt { color: var(--ink-2); }
-.sheet dd { margin: 0; font-weight: 600; text-align: right; }
+.sheet dd { margin: 0; font-weight: 600; text-align: right; text-wrap: balance; }
 
 /* --- anillo del puntaje -------------------------------------------------- */
 .ring { position: relative; width: 96px; height: 96px; flex: none; }
@@ -156,6 +156,38 @@ button { font: inherit; }
 table.data { width: 100%; border-collapse: collapse; font-size: 15px; }
 table.data td { padding: 10px 0; border-top: 1px solid #e5e7eb; }
 table.data td:last-child { text-align: right; font-weight: 600; }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; color: #4b5563; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; color: var(--ink-2); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* --- Crecer y agente de rendimiento -------------------------------------- */
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.dots { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+.dots > span { height: 8px; border-radius: 999px; background: var(--line); }
+.dots > span[data-s="ok"] { background: var(--good); }
+.dots > span[data-s="miss"] { background: var(--warn); }
+.dots > span[data-s="now"] { background: var(--brand-soft); outline: 1.5px solid var(--brand); }
+.pick { display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.pick[data-best="true"] { outline: 1.5px solid var(--brand); }
+.payoff { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--bg); }
+.payoff[data-best="true"] { background: var(--good-soft); }
+.payoff strong { text-align: right; }
+.nudge { display: grid; gap: 6px; padding: 14px; border-radius: var(--radius-sm); background: var(--brand-soft); }
+.nudge h3 { font-size: 15px; margin: 0; }
+.nudge p { margin: 0; font-size: 14px; color: var(--ink); }
+details > summary { cursor: pointer; list-style: none; min-height: 44px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after { content: "+"; color: var(--brand-ink); font-size: 20px; }
+details[open] > summary::after { content: "–"; }
+.nav a { font-size: 10.5px; }
+
+/* Ajustes de la revisión visual */
+.pick .tiny, .payoff .tiny { color: var(--ink-2); }
+.nowrap { white-space: nowrap; }
+section[id] { scroll-margin-top: 16px; }
+.badge.fixed { min-width: 76px; justify-content: center; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 999px; margin-right: 4px; vertical-align: -1px; }
+.legend i[data-s="ok"] { background: var(--good); }
+.legend i[data-s="miss"] { background: var(--warn); }
+.legend i[data-s="now"] { background: var(--brand-soft); outline: 1.5px solid var(--brand); }

@@ -40,9 +40,13 @@ export interface Transaction {
   categorySource?: "regla" | "ia" | "persona";
 }
 
-export type GoalStatus = "activa" | "pausada" | "cumplida";
-/** Dónde se guarda el ahorro de una alcancía (ver yield.ts). */
-export type SavingsAsset = "COLt" | "USDC";
+export type GoalStatus = "activa" | "pausada" | "cumplida" | "retirada";
+/**
+ * Dónde se guarda el ahorro (ver yield.ts y venues.ts). COLt es el peso digital que muestra belo;
+ * ARGt, BRAt, CHLt y PERt siguen el mismo patrón y son nombres de demostración.
+ */
+export type SavingsAsset = "COLt" | "USDC" | "USDT" | "ARGt" | "BRAt" | "CHLt" | "PERt";
+export type RiskTier = "bajo" | "medio" | "alto";
 export type Frequency = "semanal" | "quincenal" | "mensual";
 
 export interface Goal {
@@ -57,6 +61,43 @@ export interface Goal {
   createdAt: string;
   lockedByCreditId?: string; // alcancía creada por un crédito constructor
   savingsAsset?: SavingsAsset; // sin valor = no genera rendimiento (p. ej., la del crédito)
+  venueId?: string; // opción donde está hoy el ahorro (venues.ts); sin valor = la opción por defecto del activo
+  mandate?: Mandate; // límites que la persona aprobó para el agente
+  withdrawn?: { date: string; returned: Money; forfeited: Money };
+  groupId?: string; // natillera a la que pertenece (natillera.ts)
+}
+
+/**
+ * Límites que la persona aprueba para el agente de rendimiento. Filtran QUÉ puede proponer;
+ * cada movimiento igual necesita su confirmación. El agente nunca mueve plata solo.
+ */
+export interface Mandate {
+  maxRisk: RiskTier;
+  /** Diferencia mínima de tasa anual para proponer un cambio (0,005 = medio punto). */
+  minApyDelta: number;
+  /** Máximo de movimientos en 90 días. */
+  maxSwitchesPer90d: number;
+  approvedAt?: string; // sin valor = límites predeterminados
+}
+
+/** Movimiento del ahorro entre opciones, aprobado por la persona. */
+export interface VenueSwitch {
+  id: string;
+  goalId: string;
+  date: string;
+  fromVenueId: string;
+  toVenueId: string;
+  cost: Money; // en la moneda del activo
+}
+
+/** Plata que entra a una alcancía desde el pozo de constancia. No cuenta como aporte. */
+export interface Bonus {
+  id: string;
+  goalId: string;
+  date: string;
+  amount: Money; // en la moneda de la alcancía
+  kind: "racha" | "premio" | "grupo";
+  cycle?: number;
 }
 
 export interface Contribution {

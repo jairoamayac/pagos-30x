@@ -1,6 +1,7 @@
 import type { BeloPort } from "../ports/belo";
 import type { Country, Money, Transaction, User } from "../domain/types";
-import { newId } from "../domain/util";
+import { convert, newId } from "../domain/util";
+import { JAIRO_ID, jairoContributions } from "./demo-seed";
 
 /** Generador pseudoaleatorio con semilla: la demo se ve igual cada vez. */
 const prng = (seed: number) => () => {
@@ -15,6 +16,14 @@ export const DEMO_USERS: User[] = [
     displayName: "María",
     residenceCountry: "CO",
     originCountries: ["PE"],
+    homeCurrency: "COP",
+  },
+  {
+    id: JAIRO_ID,
+    belotag: "@jairo.bog",
+    displayName: "Jairo",
+    residenceCountry: "CO",
+    originCountries: ["VE"],
     homeCurrency: "COP",
   },
 ];
@@ -50,9 +59,40 @@ const seedMaria = (): Transaction[] => {
   return txs.sort((a, b) => b.date.localeCompare(a.date));
 };
 
+/**
+ * Movimientos ficticios de Jairo desde diciembre de 2025 hasta junio de 2027: nómina, arriendo,
+ * envío mensual a su mamá en Caracas y los apartados de sus dos alcancías (ver demo-seed.ts).
+ */
+const seedJairo = (): Transaction[] => {
+  const rnd = prng(77);
+  const txs: Transaction[] = [];
+  const push = (date: string, amount: Money, counterparty: string, description: string, country?: Country, category?: Transaction["category"]) =>
+    txs.push({ id: `tx_j${txs.length.toString().padStart(4, "0")}`, userId: JAIRO_ID, date, amount, counterparty, description, counterpartyCountry: country, category, categorySource: category ? "regla" : undefined });
+
+  for (let m = 0; m < 19; m++) {
+    const month = new Date(Date.UTC(2025, 11 + m, 1)).toISOString().slice(0, 7);
+    const d = (day: number) => `${month}-${String(day).padStart(2, "0")}`;
+    push(d(1), cop(3_200_000 + Math.round(rnd() * 60_000)), "Logística Andina SAS", "PAGO NOMINA LOGISTICA ANDINA", "CO");
+    push(d(3), cop(-1_100_000), "Inmobiliaria Kennedy", "PAGO ARRIENDO APTO 504", "CO");
+    push(d(6), cop(-400_000), "@carmen.ccs", "envio mama Caracas", "VE");
+    push(d(9), cop(-(130_000 + rnd() * 40_000)), "Enel Codensa / Acueducto", "Servicios públicos", "CO");
+    for (let k = 0; k < 6; k++)
+      push(d(2 + k * 4), cop(-(30_000 + rnd() * 90_000)), ["D1", "Ara", "TransMilenio", "Rappi", "Éxito", "Farmatodo"][k], "compra QR", "CO");
+  }
+  for (const c of jairoContributions())
+    push(c.paidDate!, { ...c.amount, amount: -c.amount.amount }, c.goalId, "Apartado meta", undefined, "aporte_meta");
+  return txs.sort((a, b) => b.date.localeCompare(a.date));
+};
+
+const initialTxs = () => new Map<string, Transaction[]>([["user_maria", seedMaria()], [JAIRO_ID, seedJairo()]]);
+
 export class MockBeloAdapter implements BeloPort {
-  private txs = new Map<string, Transaction[]>([["user_maria", seedMaria()]]);
-  private openingBalance = new Map<string, Money>([["user_maria", cop(350_000)]]);
+  private txs = initialTxs();
+  private openingBalance = new Map<string, Money>([["user_maria", cop(350_000)], [JAIRO_ID, cop(1_500_000)]]);
+
+  resetDemo() {
+    this.txs = initialTxs();
+  }
 
   async getUser(userId: string) {
     const u = DEMO_USERS.find((x) => x.id === userId);
@@ -80,6 +120,17 @@ export class MockBeloAdapter implements BeloPort {
     const list = this.txs.get(userId) ?? [];
     const id = newId("tx");
     list.unshift({ id, userId, date, amount: { ...amount, amount: -Math.abs(amount.amount) }, counterparty: pocketId, description: "Apartado meta", category: "aporte_meta", categorySource: "regla" });
+    this.txs.set(userId, list);
+    return { txId: id };
+  }
+
+  async moveFromPocket(userId: string, pocketId: string, amount: Money, date: string) {
+    const user = await this.getUser(userId);
+    const list = this.txs.get(userId) ?? [];
+    const id = newId("tx");
+    // Vuelve al saldo en la moneda local de la persona (tasas de demostración).
+    const local = convert({ ...amount, amount: Math.abs(amount.amount) }, user.homeCurrency);
+    list.unshift({ id, userId, date, amount: local, counterparty: pocketId, description: "Retiro de alcancía", category: "transferencia_propia", categorySource: "regla" });
     this.txs.set(userId, list);
     return { txId: id };
   }

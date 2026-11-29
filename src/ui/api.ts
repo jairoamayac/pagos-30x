@@ -17,8 +17,12 @@ export type Dashboard = Awaited<ReturnType<PassportApp["dashboard"]>>;
 export type Suggestion = Awaited<ReturnType<PassportApp["suggestGoal"]>>;
 export type Verification = Awaited<ReturnType<PassportApp["verify"]>>;
 export type IssuedStatement = Awaited<ReturnType<PassportApp["issue"]>>;
+export type Grow = Awaited<ReturnType<PassportApp["grow"]>>;
+export type Agent = ReturnType<PassportApp["agentFor"]>;
+export type Withdrawal = Awaited<ReturnType<PassportApp["withdrawGoal"]>>;
+export type DemoProfile = "maria" | "jairo";
 import type { SignedStatement } from "../attestation/signing";
-import type { Frequency, SavingsAsset, ShareableField } from "../domain/types";
+import type { Frequency, Mandate, SavingsAsset, ShareableField } from "../domain/types";
 
 export const api = {
   dashboard: () => call<Dashboard>("/api/dashboard"),
@@ -32,6 +36,16 @@ export const api = {
   revoke: (id: string) => post(`/api/statements/${id}/revoke`),
   getStatement: (id: string) => call<SignedStatement>(`/api/statements/${id}`),
   verify: (doc: SignedStatement) => post<Verification>("/api/verify", doc),
+  // Agente de rendimiento y mecanismos para mantener el ahorro. Todo lo que mueve plata va con confirmed: true,
+  // que la pantalla solo envía desde una ConfirmSheet.
+  grow: () => call<Grow>("/api/grow"),
+  agent: (id: string) => call<Agent>(`/api/goals/${id}/agent`),
+  mandate: (id: string, m: Omit<Mandate, "approvedAt">) => post<Mandate>(`/api/goals/${id}/mandate`, { ...m, confirmed: true }),
+  switchVenue: (id: string, toVenueId: string) => post(`/api/goals/${id}/switch`, { toVenueId, confirmed: true }),
+  withdraw: (id: string) => post<Withdrawal>(`/api/goals/${id}/withdraw`, { confirmed: true }),
+  prizeOptIn: (optIn: boolean) => post<{ optedIn: boolean; since?: string }>("/api/grow/prize", { optIn, confirmed: true }),
+  profile: () => call<{ profile: DemoProfile; userId: string }>("/api/demo/profile"),
+  setProfile: (profile: DemoProfile) => post<{ profile: DemoProfile }>("/api/demo/profile", { profile }),
   advance: (days: number) => post<{ today: string }>("/api/demo/advance", { days }),
   reset: () => post("/api/demo/reset"),
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
-import { api, type Dashboard } from "./api";
+import { api, type Dashboard, type DemoProfile } from "./api";
 
 // --- datos -------------------------------------------------------------------
 
@@ -15,6 +15,28 @@ export const useDashboard = () => {
     } catch (e) {
       setError((e as Error).message);
     }
+  }, []);
+  useEffect(() => {
+    reload();
+    const onChange = () => reload();
+    window.addEventListener("demo:changed", onChange);
+    return () => window.removeEventListener("demo:changed", onChange);
+  }, [reload]);
+  return { data, error, reload };
+};
+
+/** Carga cualquier recurso y lo recarga cuando cambia la demo (reloj, perfil, acciones). */
+export const useResource = <T,>(load: () => Promise<T>) => {
+  const [data, setData] = useState<T>();
+  const [error, setError] = useState<string>();
+  const reload = useCallback(async () => {
+    try {
+      setData(await load());
+      setError(undefined);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     reload();
@@ -51,6 +73,11 @@ export const Icon = {
   x: () => <I d="M6 6l12 12M18 6 6 18" size={18} />,
   share: () => <I d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" size={20} />,
   shield: () => <I d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" size={20} />,
+  grow: () => <I d="M3 17l6-6 4 4 8-8M15 7h6v6" />,
+  flame: () => <I d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5.5 1-8.5Z" size={18} />,
+  ticket: () => <I d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4zM10 6v12" size={18} />,
+  people: () => <I d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9c0-3 2.5-5.5 6-5.5s6 2.5 6 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .7 3 2.5 3 5.5" size={18} />,
+  agent: () => <I d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z" size={18} />,
 };
 
 // --- marco de la app -------------------------------------------------------------
@@ -58,6 +85,7 @@ export const Icon = {
 const NAV = [
   { href: "/", label: "Inicio", icon: Icon.home },
   { href: "/metas/nueva", label: "Alcancías", icon: Icon.goal },
+  { href: "/crecer", label: "Crecer", icon: Icon.grow },
   { href: "/credito", label: "Crédito", icon: Icon.credit },
   { href: "/historial", label: "Pasaporte", icon: Icon.passport },
 ];
@@ -141,16 +169,55 @@ export const AiNote = ({ children, source }: { children: ReactNode; source?: "ia
   </div>
 );
 
-/** Toda acción con plata o datos pasa por aquí: resumen + confirmar. */
+/** Selector de perfil de la demo: María (guion principal) o Jairo (natillera y ahorro en dólares). */
+export const ProfileSwitch = () => {
+  const [profile, setProfile] = useState<DemoProfile>();
+  useEffect(() => {
+    api.profile().then((p) => setProfile(p.profile)).catch(() => setProfile("maria"));
+  }, []);
+  const choose = async (p: DemoProfile) => {
+    if (p === profile) return;
+    setProfile(p);
+    await api.setProfile(p);
+    notifyChanged();
+  };
+  return (
+    <div className="segmented" role="group" aria-label="Perfil de la demo">
+      {(["maria", "jairo"] as const).map((p) => (
+        <button key={p} aria-pressed={profile === p} onClick={() => choose(p)}>{p === "maria" ? "María" : "Jairo"}</button>
+      ))}
+    </div>
+  );
+};
+
+/** Toda acción con plata o datos pasa por aquí: resumen + confirmar. `children` va antes del resumen (por ejemplo, controles). */
 export const ConfirmSheet = ({
-  title, rows, confirmLabel, onConfirm, onCancel, note,
-}: { title: string; rows: [string, string][]; confirmLabel: string; onConfirm: () => Promise<void>; onCancel: () => void; note?: string }) => {
+  title, rows, confirmLabel, onConfirm, onCancel, note, children, cancelLabel = "Cancelar", discourage = false,
+}: {
+  title: string; rows: [string, string][]; confirmLabel: string; onConfirm: () => Promise<void>; onCancel: () => void; note?: string; children?: ReactNode;
+  cancelLabel?: string;
+  /** La acción no es la recomendada (por ejemplo, retirar antes de tiempo): cancelar queda como botón principal. */
+  discourage?: boolean;
+}) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+  const confirm = (
+    <button className={`btn ${discourage ? "ghost" : ""}`} disabled={busy} onClick={async () => {
+      setBusy(true);
+      try { await onConfirm(); } catch (e) { setError((e as Error).message); setBusy(false); }
+    }}>{busy ? "Procesando…" : confirmLabel}</button>
+  );
+  const cancel = <button className={`btn ${discourage ? "" : "ghost"}`} onClick={onCancel}>{cancelLabel}</button>;
   return (
     <div className="scrim" role="dialog" aria-modal="true" aria-label={title} onClick={onCancel}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <h2>{title}</h2>
+        {children}
         <dl>
           {rows.map(([k, v]) => (
             <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>
@@ -158,11 +225,7 @@ export const ConfirmSheet = ({
         </dl>
         {note && <div className="muted">{note}</div>}
         <ErrorBox message={error} />
-        <button className="btn" disabled={busy} onClick={async () => {
-          setBusy(true);
-          try { await onConfirm(); } catch (e) { setError((e as Error).message); setBusy(false); }
-        }}>{busy ? "Procesando…" : confirmLabel}</button>
-        <button className="btn ghost" onClick={onCancel}>Cancelar</button>
+        {discourage ? <>{cancel}{confirm}</> : <>{confirm}{cancel}</>}
       </div>
     </div>
   );
