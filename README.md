@@ -28,6 +28,10 @@ Sin `ANTHROPIC_API_KEY` la app funciona igual: usa reglas y plantillas. Con la l
 8. **Abrir como lo ve el banco**: **Auténtico**. Luego "Simular que alguien edita un número": **Alterado**.
 9. **Mis permisos**: revocar, y el banco ve **Revocado**.
 
+## Comité de IA (rama `comite-ia`)
+
+Tres jurados de IA (constancia, fraude y contexto migrante) revisan el historial a ciegas y votan. Su opinión, con razones, puede ir **firmada** en el extracto que ve el banco. La persona también puede **apelar** un ingreso que no cuenta: el comité revisa su evidencia y propone, y ella confirma. El comité opina, no decide: el puntaje sigue saliendo de la fórmula pública. Detalle técnico en [`docs/comite-ia.md`](docs/comite-ia.md).
+
 ## Arquitectura
 
 ```

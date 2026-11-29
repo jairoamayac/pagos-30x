@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
-import { api, type Dashboard } from "./api";
+import { api, type Committee, type Dashboard } from "./api";
 
 // --- datos -------------------------------------------------------------------
 
@@ -50,6 +50,7 @@ export const Icon = {
   check: () => <I d="M5 12l5 5L20 7" size={18} />,
   x: () => <I d="M6 6l12 12M18 6 6 18" size={18} />,
   share: () => <I d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" size={20} />,
+  users: () => <I d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" size={20} />,
   shield: () => <I d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" size={20} />,
 };
 
@@ -165,5 +166,54 @@ export const ConfirmSheet = ({
         <button className="btn ghost" onClick={onCancel}>Cancelar</button>
       </div>
     </div>
+  );
+};
+
+// --- comité de IA ----------------------------------------------------------------
+
+export const VOTE_LABEL = { favorable: "A favor", con_reservas: "Con reservas", desfavorable: "En contra" } as const;
+export const VERDICT_LABEL = { ...VOTE_LABEL, necesita_mas_evidencia: "Necesita más evidencia" } as const;
+const voteClass = (v: string) => (v === "favorable" ? "good" : v === "con_reservas" ? "warn" : v === "desfavorable" ? "bad" : "neutral");
+
+/** Tres jurados, sus votos y sus razones. Siempre aclara que es una opinión. */
+export const CommitteePanel = ({ opinion, compact = false }: { opinion: Committee; compact?: boolean }) => (
+  <div className="stack">
+    <div className="row">
+      <div className="stack" style={{ gap: 2 }}>
+        <div className="tiny">Opinión del comité · {fmtDate(opinion.asOf)}</div>
+        <strong style={{ fontSize: 18 }}>{VERDICT_LABEL[opinion.verdict]}</strong>
+      </div>
+      <span className={`badge ${voteClass(opinion.verdict)}`}>{opinion.tally.favorable} de 3 a favor</span>
+    </div>
+    <div className="jurors">
+      {opinion.jurors.map((j) => (
+        <div key={j.lens} className="juror">
+          <div className="row">
+            <strong style={{ fontSize: 14 }}>{j.title}</strong>
+            <span className={`badge ${voteClass(j.vote)}`}>{VOTE_LABEL[j.vote]}</span>
+          </div>
+          {!compact && <div className="muted" style={{ fontSize: 13 }}>{j.reason}</div>}
+          <div className="tiny">{j.source === "ia" ? "Votó la IA" : "Votó la regla de respaldo"}</div>
+        </div>
+      ))}
+    </div>
+    <div className="tiny">Es una opinión, no una decisión: el puntaje y el crédito los deciden reglas públicas, y tú confirmas cada cambio.</div>
+  </div>
+);
+
+/** Camino de 4 pasos: deja claro dónde va la persona y qué sigue. */
+export const Journey = ({ steps }: { steps: { label: string; done: boolean; href: string }[] }) => {
+  const current = steps.findIndex((s) => !s.done);
+  return (
+    <ol className="journey" aria-label="Tu camino">
+      {steps.map((s, i) => (
+        <li key={s.label} className={s.done ? "done" : i === current ? "current" : ""} aria-current={i === current ? "step" : undefined}>
+          <a href={s.href}>
+            <span className="dot">{s.done ? <Icon.check /> : i + 1}</span>
+            <span>{s.label}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
   );
 };

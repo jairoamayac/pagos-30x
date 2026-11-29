@@ -20,6 +20,7 @@ export const classifyByRules = (t: Transaction, residence: Country): Classificat
     return r("remesa_enviada", 0.9);
   if (inbound && /honorarios|payout|invoice|nomina|nómina|salario|pago servicios prof/.test(d)) return r("ingreso", 0.92);
   if (!inbound && /compra|qr|rappi|d1|éxito|exito|ara|farmatodo|transmilenio/.test(d)) return r("gasto", 0.85);
+  if (inbound && /recarga desde|desde nequi|desde daviplata|entre mis cuentas/.test(d)) return r("transferencia_propia", 0.8);
   if (inbound) return r("ingreso", 0.5); // dudoso: puede ser un préstamo de un amigo
   return r("otro", 0.4);
 };

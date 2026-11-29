@@ -8,6 +8,8 @@ import PassportScreen from "../src/ui/screens/PassportScreen";
 import ShareScreen from "../src/ui/screens/ShareScreen";
 import PermissionsScreen from "../src/ui/screens/PermissionsScreen";
 import VerifyScreen from "../src/ui/screens/VerifyScreen";
+import CommitteeScreen from "../src/ui/screens/CommitteeScreen";
+import AppealScreen from "../src/ui/screens/AppealScreen";
 
 const p = window.location.pathname;
 const m = (re: RegExp) => p.match(re)?.[1];
@@ -19,6 +21,8 @@ const el =
   p === "/historial" ? <PassportScreen /> :
   p === "/compartir" ? <ShareScreen /> :
   p === "/permisos" ? <PermissionsScreen /> :
+  p === "/comite" ? <CommitteeScreen /> :
+  p === "/apelar" ? <AppealScreen /> :
   m(/^\/verificar\/([^/]+)$/) ? <VerifyScreen id={m(/^\/verificar\/([^/]+)$/)!} /> :
   <div>404</div>;
 createRoot(document.getElementById("root")!).render(el);

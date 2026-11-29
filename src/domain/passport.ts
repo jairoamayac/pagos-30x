@@ -18,18 +18,26 @@ const WINDOW_MONTHS = 6;
  * Detecta plata que "da vueltas": entra de una contraparte y sale a la misma
  * en ≤3 días por un monto parecido (±5 %). Esos ingresos no cuentan.
  */
+/** El movimiento que "devolvió" un ingreso: sale a la misma contraparte en ≤3 días por un monto parecido (±5 %). */
+export const findReturnFor = (txs: Transaction[], inc: Transaction): Transaction | undefined =>
+  txs.find(
+    (out) =>
+      out.amount.amount < 0 &&
+      out.counterparty === inc.counterparty &&
+      out.amount.currency === inc.amount.currency &&
+      Math.abs(daysBetween(inc.date, out.date)) <= 3 &&
+      Math.abs(Math.abs(out.amount.amount) - inc.amount.amount) <= inc.amount.amount * 0.05,
+  );
+
+/**
+ * Detecta plata que "da vueltas": entra de una contraparte y sale a la misma
+ * en ≤3 días por un monto parecido (±5 %). Esos ingresos no cuentan,
+ * salvo que la persona haya ganado una apelación (reviewedByAppeal).
+ */
 export const findCircularIncome = (txs: Transaction[]): Set<string> => {
   const flagged = new Set<string>();
-  const incoming = txs.filter((t) => t.amount.amount > 0);
-  const outgoing = txs.filter((t) => t.amount.amount < 0);
-  for (const inc of incoming) {
-    const match = outgoing.find(
-      (out) =>
-        out.counterparty === inc.counterparty &&
-        out.amount.currency === inc.amount.currency &&
-        Math.abs(daysBetween(inc.date, out.date)) <= 3 &&
-        Math.abs(Math.abs(out.amount.amount) - inc.amount.amount) <= inc.amount.amount * 0.05,
-    );
+  for (const inc of txs.filter((t) => t.amount.amount > 0 && !t.reviewedByAppeal)) {
+    const match = findReturnFor(txs, inc);
     if (match) {
       flagged.add(inc.id);
       flagged.add(match.id);

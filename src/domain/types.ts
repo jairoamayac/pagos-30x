@@ -38,6 +38,8 @@ export interface Transaction {
   description: string;
   category?: TxCategory;
   categorySource?: "regla" | "ia" | "persona";
+  /** La persona apeló, el comité opinó a favor y ella confirmó: ya no se trata como plata que dio vueltas. */
+  reviewedByAppeal?: boolean;
 }
 
 export type GoalStatus = "activa" | "pausada" | "cumplida";
@@ -119,4 +121,5 @@ export type ShareableField =
   | "aportes"
   | "cuotas"
   | "pagos_recurrentes"
-  | "paises";
+  | "paises"
+  | "comite";

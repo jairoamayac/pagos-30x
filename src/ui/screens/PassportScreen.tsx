@@ -1,6 +1,6 @@
 "use client";
 
-import { AiNote, AppShell, Back, ErrorBox, Loading, ProgressBar, ScoreRing, useDashboard } from "../components";
+import { AiNote, AppShell, Back, CommitteePanel, ErrorBox, Icon, Loading, ProgressBar, ScoreRing, useDashboard } from "../components";
 
 const PARTS: { key: "history" | "incomeRegularity" | "contributions" | "installments" | "recurring"; label: string; explain?: string }[] = [
   { key: "incomeRegularity", label: "Ingresos constantes", explain: "ingresos" },
@@ -30,7 +30,19 @@ export default function PassportScreen() {
           <ScoreRing score={snap.score} label={data.levelLabel} />
         </section>
 
-        {alert && <div className="alert" role="status">{alert.text}</div>}
+        {alert && (
+          <div className="alert" role="status">
+            {alert.text} <a href="/apelar" style={{ textDecoration: "underline", fontWeight: 600 }}>¿Fue un pago real? Apelar</a>
+          </div>
+        )}
+
+        <section className="card stack">
+          <div className="row">
+            <div className="row" style={{ justifyContent: "flex-start" }}><Icon.users /><h2 style={{ margin: 0 }}>Comité de IA</h2></div>
+            <a className="btn secondary small" href="/comite">{data.committee ? "Ver detalle" : "Pedir opinión"}</a>
+          </div>
+          {data.committee ? <CommitteePanel opinion={data.committee} compact /> : <p className="muted" style={{ margin: 0 }}>Tres jurados de IA revisan tu historial por separado y te dan su opinión, con razones.</p>}
+        </section>
 
         <section className="card stack">
           <h2>Qué suma a tu puntaje</h2>
