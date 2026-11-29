@@ -16,7 +16,7 @@ npm run dev             # http://localhost:3000
 npm test                # pruebas del núcleo
 ```
 
-Sin `ANTHROPIC_API_KEY` la app funciona igual: usa reglas y plantillas. Con la llave, la IA clasifica movimientos dudosos y redacta las explicaciones.
+Sin llave de IA la app funciona igual: usa reglas y plantillas. Con `GEMINI_API_KEY` (plan gratis de Google AI Studio, en un proyecto sin facturación) o `ANTHROPIC_API_KEY`, la IA clasifica movimientos dudosos y redacta las explicaciones. `AI_PROVIDER` elige el proveedor; si no se define, se usa el primero con llave (Gemini, luego Claude).
 
 ## Guion de la demo (3 minutos)
 
