@@ -1,0 +1,71 @@
+1
+00:00:00,000 --> 00:00:14,800
+"Hola, somos Jairo, Emanuel, Santiago y Juan Trejos. Traemos Pasaporte Financiero: una función nueva dentro de belo para que tu historial financiero cruce fronteras contigo."
+
+2
+00:00:15,000 --> 00:00:39,800
+"Les presento a María. Es peruana, vive en Bogotá y trabaja por su cuenta. Paga arriendo y le manda plata a su mamá en Lima todos los meses. Va al banco a pedir un crédito y le dicen: no tienes historial en Colombia. Ese es el círculo: sin historial no hay crédito, y sin crédito no hay historial. Y cada vez que un migrante cruza una frontera, vuelve a empezar de cero."
+
+3
+00:00:40,000 --> 00:00:59,800
+"María no es un caso raro. Uno de cada cuatro adultos en la región no tiene cuenta financiera. Casi 8 millones de venezolanos viven fuera de su país. Y la región recibe más de 160 mil millones de dólares en remesas al año, pero ningún banco las cuenta como historial."
+
+4
+00:01:00,000 --> 00:01:24,800
+"Nuestra solución vive dentro de belo y tiene cuatro piezas. Ahorra con meta, en las alcancías que belo ya tiene. Con 8 aportes a tiempo se habilita su crédito constructor, y belo no arriesga plata. Todo se vuelve un pasaporte verificable, firmado por belo. Y Crecer hace que el ahorro no se abandone."
+
+5
+00:01:25,000 --> 00:01:26,800
+"Veámoslo." Luego narra la demo; arranca dentro del teléfono a la 1:26 ↓
+
+6
+00:01:27,000 --> 00:01:34,800
+"Ella es María, peruana en Bogotá. Le manda plata a su familia cada mes, pero los bancos le dicen que no tiene historial."
+
+7
+00:01:35,000 --> 00:01:44,800
+"En belo crea una alcancía para su portátil. La app le sugiere cuánto apartar, su ahorro rinde, y cada aporte a tiempo suma a su historial."
+
+8
+00:01:45,000 --> 00:01:56,800
+"Con ocho aportes a tiempo se habilita su primer crédito. El monto queda guardado a su nombre y lo paga en cuotas."
+
+9
+00:01:57,000 --> 00:02:06,800
+"Su puntaje sale de una fórmula pública, y un comité de tres jurados de IA lo revisa a ciegas."
+
+10
+00:02:07,000 --> 00:02:17,800
+"Ella decide qué compartir y con quién. belo lo firma y el banco lo verifica en segundos. Si alguien cambia una cifra… alterado." (cerca de 2:15)
+
+11
+00:02:18,000 --> 00:02:25,800
+"Su historial es suyo, y cruza fronteras con ella."
+
+12
+00:02:26,000 --> 00:02:55,800
+"Nada de esto es intuición. Señalización, de Spence: una señal vale si es difícil de fingir. Racionamiento de crédito, de Stiglitz y Weiss: sin información el banco no presta; nosotros se la damos. Aversión a la pérdida y compromiso previo: rachas que no quieres perder y aportes automáticos. Y jurados a ciegas, como Kleros."
+
+13
+00:02:56,000 --> 00:03:15,800
+"En Crecer, seguir ahorrando siempre es la mejor estrategia: rachas que suben la tasa, una natillera entre cuatro países y un pozo donde quien se retira premia a quien sigue. belo no pone un peso."
+
+14
+00:03:16,000 --> 00:03:40,800
+"Las reglas deciden; la IA explica, revisa y opina. Tres jurados de IA revisan el historial a ciegas: constancia, fraude y contexto migrante. Votan con razones, no pueden inventar cifras y su opinión va firmada. Nunca mueve plata sola."
+
+15
+00:03:41,000 --> 00:04:00,800
+"belo firma el extracto y deja su huella en un registro público, sin datos personales. Si alguien cambia un número, dice Alterado. Y María decide qué comparte, con quién y por cuánto tiempo."
+
+16
+00:04:01,000 --> 00:04:20,800
+"Esto se monta sobre lo que belo ya tiene: gana por retención y saldo, por la tarifa del microcrédito y por verificación para bancos. Se conecta con un solo adaptador y tiene 43 pruebas automáticas."
+
+17
+00:04:21,000 --> 00:04:35,800
+"Hoy, un extracto con QR. Después, finanzas abiertas. Y al final, belo reportando a las centrales de riesgo de cada país."
+
+18
+00:04:36,000 --> 00:04:47,500
+"Ahorro que se vuelve crédito, crédito que se vuelve historial. Su historial es suyo, y cruza fronteras con ella. Gracias."
