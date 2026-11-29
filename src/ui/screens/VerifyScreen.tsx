@@ -14,6 +14,8 @@ const VERDICT = {
   no_registrado: { cls: "bad", title: "No registrado", text: "Este extracto no aparece en el registro público." },
 } as const;
 
+const COMMITTEE_VERDICT: Record<string, string> = { favorable: "A favor", con_reservas: "Con reservas", desfavorable: "En contra", necesita_mas_evidencia: "Necesita más evidencia" };
+
 const LEVEL: Record<string, string> = { empezando: "Empezando", constante: "Constante", listo_credito: "Listo para crédito", historial_solido: "Historial sólido" };
 
 /** Portal del analista del banco. Otra estética a propósito: no es la app de la persona. */
@@ -109,6 +111,21 @@ export default function VerifyScreen({ id }: { id: string }) {
                 </tbody>
               </table>
             </section>
+
+            {d.comite && (
+              <section className="card stack">
+                <h2>Opinión del comité de IA</h2>
+                <p style={{ margin: 0 }}>
+                  <strong>{COMMITTEE_VERDICT[d.comite.verdict] ?? d.comite.verdict}</strong> · {d.comite.tally.favorable} a favor, {d.comite.tally.con_reservas} con reservas, {d.comite.tally.desfavorable} en contra ({fmtDate(d.comite.asOf)})
+                </p>
+                <table className="data">
+                  <tbody>
+                    {d.comite.jurors.map((j) => <tr key={j.title}><td>{j.title} · {COMMITTEE_VERDICT[j.vote] ?? j.vote}</td><td>{j.reason}</td></tr>)}
+                  </tbody>
+                </table>
+                <div className="tiny">Tres jurados de IA votaron a ciegas sobre los datos de belo. Va firmado junto con el extracto. Es una opinión, no una recomendación de crédito.</div>
+              </section>
+            )}
 
             <section className="card stack">
               <div className="row">

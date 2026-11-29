@@ -7,6 +7,8 @@ import { LEVEL_LABEL } from "../domain/passport";
 import { nudgeNumbers, type Nudge } from "../domain/coach";
 import { classifyByRules, type Classification } from "./rules";
 import type { LlmClient } from "./llm";
+import { numbersAreAllowed } from "./guards";
+import { reviewAppeal, reviewCredit, type AppealCase, type CommitteeOpinion, type CreditCase } from "./committee";
 
 const CATEGORIES = ["ingreso", "remesa_enviada", "arriendo", "servicios", "gasto", "transferencia_propia", "otro"] as const;
 const ClassifySchema = z.object({
@@ -135,6 +137,16 @@ export class AiService {
     );
   }
 
+  /** Comité de crédito: tres jurados a ciegas. Solo opina. Nunca lanza. */
+  reviewCredit(c: CreditCase, asOf: string, id: string): Promise<CommitteeOpinion> {
+    return reviewCredit(this.llm, c, asOf, id);
+  }
+
+  /** Comité de apelación de un movimiento. Solo propone: la persona confirma. Nunca lanza. */
+  reviewAppeal(c: AppealCase, asOf: string, id: string): Promise<CommitteeOpinion> {
+    return reviewAppeal(this.llm, c, asOf, id);
+  }
+
   /** Pide texto al modelo; si falla o inventa cifras, usa la plantilla. */
   private async textOrFallback(promptVersion: string, prompt: string, fallback: string, allowedNumbers: string[]) {
     if (!this.llm) return { text: fallback, meta: this.meta("plantilla", promptVersion) };
@@ -148,13 +160,4 @@ export class AiService {
   }
 }
 
-/** Toda cifra del texto debe aparecer en las cifras permitidas. Evita que la IA invente números. */
-export const numbersAreAllowed = (text: string, allowed: string[]): boolean => {
-  const digits = (s: string) => s.replace(/[^\d]/g, "");
-  const allowedDigits = allowed.map(digits).filter(Boolean);
-  const found = text.match(/\d[\d.,]*/g) ?? [];
-  return found.every((n) => {
-    const dn = digits(n);
-    return dn.length <= 1 || allowedDigits.some((a) => a === dn || a.includes(dn));
-  });
-};
+export { numbersAreAllowed };

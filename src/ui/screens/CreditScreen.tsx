@@ -4,7 +4,7 @@ import { useState } from "react";
 import { formatMoney } from "../../domain/util";
 import { isOnTime } from "../../domain/goals";
 import { api } from "../api";
-import { AppShell, Back, ConfirmSheet, ErrorBox, fmtDate, Loading, notifyChanged, ProgressBar, useDashboard } from "../components";
+import { AppShell, Back, CommitteePanel, ConfirmSheet, ErrorBox, fmtDate, Loading, notifyChanged, ProgressBar, useDashboard } from "../components";
 
 export default function CreditScreen() {
   const { data, error } = useDashboard();
@@ -87,6 +87,10 @@ export default function CreditScreen() {
               <div className="row"><span className="muted">Tarifa ({Math.round(rules.feePct * 100)} %)</span><strong>{cop(fee)}</strong></div>
               <div className="row"><span className="muted">Total a pagar</span><strong>{cop(total)}</strong></div>
               <div className="row"><span className="muted">Ahorro que recibes al final</span><strong>{cop(amount)}</strong></div>
+            </div>
+            <div className="juror stack" style={{ gap: 8 }}>
+              {data.committee ? <CommitteePanel opinion={data.committee} compact /> : <div className="muted" style={{ fontSize: 14 }}>Antes de pedirlo puedes ver qué opina el comité de IA sobre tu historial. Es opcional y no cambia tu cupo.</div>}
+              <a className="btn ghost small" href="/comite" style={{ justifySelf: "start" }}>{data.committee ? "Ver razones del comité" : "Pedir opinión del comité"}</a>
             </div>
             <button className="btn" onClick={() => setConfirm("request")}>Pedir crédito</button>
           </section>

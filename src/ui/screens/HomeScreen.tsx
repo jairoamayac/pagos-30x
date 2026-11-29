@@ -1,7 +1,7 @@
 "use client";
 
 import { formatMoney } from "../../domain/util";
-import { AppShell, ErrorBox, fmtDate, Icon, Loading, ProfileSwitch, ProgressBar, ScoreRing, useDashboard } from "../components";
+import { AppShell, ErrorBox, fmtDate, Icon, Journey, Loading, ProfileSwitch, ProgressBar, ScoreRing, useDashboard } from "../components";
 
 export default function HomeScreen() {
   const { data, error } = useDashboard();
@@ -52,6 +52,17 @@ export default function HomeScreen() {
             <a className="btn small" href="/historial" style={{ flex: 1 }}>Ver detalle</a>
             <a className="btn small" href="/compartir" style={{ flex: 1 }}><Icon.share /> Compartir</a>
           </div>
+        </section>
+
+        <section className="card stack">
+          <Journey
+            steps={[
+              { label: "Ahorra", done: data.goals.length > 0, href: "/metas/nueva" },
+              { label: "8 aportes", done: el.onTime >= data.creditRules.minOnTimeContributions || !!data.credit, href: "/" },
+              { label: "Crédito", done: data.credit?.status === "pagada", href: "/credito" },
+              { label: "Comparte", done: data.attestations.length > 0, href: "/compartir" },
+            ]}
+          />
         </section>
 
         <section className="card">

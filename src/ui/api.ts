@@ -16,13 +16,15 @@ import type { PassportApp } from "../server/app";
 export type Dashboard = Awaited<ReturnType<PassportApp["dashboard"]>>;
 export type Suggestion = Awaited<ReturnType<PassportApp["suggestGoal"]>>;
 export type Verification = Awaited<ReturnType<PassportApp["verify"]>>;
+export type Committee = Awaited<ReturnType<PassportApp["reviewCredit"]>>;
+export type AppealResult = Awaited<ReturnType<PassportApp["appeal"]>>;
 export type IssuedStatement = Awaited<ReturnType<PassportApp["issue"]>>;
 export type Grow = Awaited<ReturnType<PassportApp["grow"]>>;
 export type Agent = ReturnType<PassportApp["agentFor"]>;
 export type Withdrawal = Awaited<ReturnType<PassportApp["withdrawGoal"]>>;
 export type DemoProfile = "maria" | "jairo";
 import type { SignedStatement } from "../attestation/signing";
-import type { Frequency, Mandate, SavingsAsset, ShareableField } from "../domain/types";
+import type { Frequency, Mandate, SavingsAsset, ShareableField, TxCategory } from "../domain/types";
 
 export const api = {
   dashboard: () => call<Dashboard>("/api/dashboard"),
@@ -33,6 +35,9 @@ export const api = {
   payInstallment: () => post("/api/credit/pay", { confirmed: true }),
   issue: (b: { fields: ShareableField[]; validDays: number; audience?: { bankCountry: string; language: string } }) =>
     post<IssuedStatement>("/api/statements", { ...b, consent: true }),
+  committee: () => post<Committee>("/api/committee"),
+  appeal: (b: { txId: string; proposedCategory: TxCategory; claim: string; evidence: string }) => post<AppealResult>("/api/appeals", b),
+  resolveAppeal: (id: string, accept: boolean) => post<AppealResult>(`/api/appeals/${id}/resolve`, { accept, confirmed: true }),
   revoke: (id: string) => post(`/api/statements/${id}/revoke`),
   getStatement: (id: string) => call<SignedStatement>(`/api/statements/${id}`),
   verify: (doc: SignedStatement) => post<Verification>("/api/verify", doc),

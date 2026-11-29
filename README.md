@@ -46,6 +46,10 @@ Sin `ANTHROPIC_API_KEY` la app funciona igual: usa reglas y plantillas. Con la l
 | Natillera digital | Grupo con meta y fecha; si todos cumplen el mes, el grupo gana +1 % anual extra | `src/domain/natillera.ts` |
 | Coach | Las reglas deciden qué decir y con qué cifras; la IA lo redacta y se valida que no invente números | `src/domain/coach.ts`, `src/ai/service.ts` |
 
+## Comité de IA (rama `comite-ia`)
+
+Tres jurados de IA (constancia, fraude y contexto migrante) revisan el historial a ciegas y votan. Su opinión, con razones, puede ir **firmada** en el extracto que ve el banco. La persona también puede **apelar** un ingreso que no cuenta: el comité revisa su evidencia y propone, y ella confirma. El comité opina, no decide: el puntaje sigue saliendo de la fórmula pública. Detalle técnico en [`docs/comite-ia.md`](docs/comite-ia.md).
+
 ## Arquitectura
 
 ```

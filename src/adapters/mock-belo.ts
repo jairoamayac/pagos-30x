@@ -56,6 +56,9 @@ const seedMaria = (): Transaction[] => {
   // Un caso para la detección de plata que da vueltas (ingreso inflado).
   push("2026-10-20", cop(800_000), "Juan Pérez", "transferencia", "CO");
   push("2026-10-22", cop(-800_000), "Juan Pérez", "devolucion", "CO");
+  // Un pago de una clienta que llegó por Nequi: belo lo ve como plata propia y no cuenta como ingreso.
+  // Sirve para la apelación: con la factura, el comité opina a favor y María confirma.
+  push("2026-11-12", cop(650_000), "Dayana Mora", "Recarga desde Nequi", "CO");
   return txs.sort((a, b) => b.date.localeCompare(a.date));
 };
 
