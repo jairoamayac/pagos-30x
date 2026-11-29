@@ -8,11 +8,11 @@
 import type { GoalStatus, Money } from "./types";
 import { fmtShortDate, formatMoney } from "./util";
 
-export type NudgeKind = "racha_en_riesgo" | "pausada" | "grupo" | "propuesta" | "subir_nivel" | "meta_cerca" | "premio" | "celebrar";
+export type NudgeKind = "racha_en_riesgo" | "pausada" | "grupo" | "credito" | "propuesta" | "subir_nivel" | "meta_cerca" | "premio" | "celebrar";
 
 export const COACH_RULES = {
-  version: "coach-v1",
-  priority: { racha_en_riesgo: 95, pausada: 90, grupo: 85, propuesta: 70, subir_nivel: 60, meta_cerca: 50, premio: 40, celebrar: 30 } as Record<NudgeKind, number>,
+  version: "coach-v2",
+  priority: { racha_en_riesgo: 95, pausada: 90, grupo: 85, credito: 80, propuesta: 70, subir_nivel: 60, meta_cerca: 50, premio: 40, celebrar: 30 } as Record<NudgeKind, number>,
   levelUpWithin: 2,
   goalNearAt: 0.8,
 } as const;
@@ -49,6 +49,11 @@ export interface CoachInput {
   goals: CoachGoalFacts[];
   prize?: { optedIn: boolean; tickets: number; pot: Money; nextDrawDate: string };
   lastBonus?: { amount: Money; kind: "racha" | "premio" | "grupo"; goalName: string; date: string };
+  /**
+   * Consejo del asesor de crédito (domain/credit-advice.ts). El coach solo lo muestra:
+   * el monto y las cuotas los decidió esa regla, no esta.
+   */
+  credit?: { state: string; title: string; text: string; facts: Record<string, string | number> };
 }
 
 const pctOf = (x: number) => Math.round(x * 100);
@@ -127,6 +132,16 @@ export const coachNudges = (input: CoachInput): Nudge[] => {
         cta: { label: "Recibir mi natillera", href },
       });
     }
+  }
+  // Solo avisamos del crédito cuando hay algo que hacer: ya puede pedirlo, o le falta poco.
+  if (input.credit && (input.credit.state === "listo" || input.credit.state === "no_elegible")) {
+    out.push({
+      kind: "credito",
+      title: input.credit.title,
+      text: input.credit.text,
+      facts: input.credit.facts,
+      cta: { label: input.credit.state === "listo" ? "Ver mi crédito" : "Ver qué me falta", href: "/credito" },
+    });
   }
   if (input.prize && !input.prize.optedIn) {
     out.push({

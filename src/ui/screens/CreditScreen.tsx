@@ -13,7 +13,7 @@ export default function CreditScreen() {
   const [confirm, setConfirm] = useState<"request" | "pay">();
   if (!data) return <AppShell active="/credito"><Loading /><div className="content"><ErrorBox message={error} /></div></AppShell>;
 
-  const { eligibility: el, creditRules: rules, credit } = data;
+  const { eligibility: el, creditRules: rules, credit, advice } = data;
   const fee = Math.round(amount * rules.feePct);
   const total = amount + fee;
   const cop = (major: number) => formatMoney({ amount: Math.round(major) * 100, currency: "COP" });
@@ -32,6 +32,33 @@ export default function CreditScreen() {
             <li>Al terminar, el ahorro se libera y es tuyo, con un historial que puedes mostrar a un banco.</li>
           </ol>
         </section>
+
+        {advice && (
+          <section className="card stack" aria-label="Tu asesor de crédito">
+            <div className="row">
+              <h2>Tu asesor</h2>
+              <span className="tiny">{advice.source === "ia" ? "Redactado por IA" : "Según las reglas"}</span>
+            </div>
+            <strong>{advice.title}</strong>
+            <p className="muted" style={{ margin: 0 }}>{advice.text}</p>
+            {advice.cautions.map((c) => (
+              <div key={c} className="tiny" style={{ color: "var(--warn)" }}>⚠ {c}</div>
+            ))}
+            {advice.recommended && el.eligible && !credit && (
+              <button
+                className="btn secondary"
+                onClick={() => { setAmount(advice.recommended!.principal.amount / 100); setN(advice.recommended!.installments); }}
+              >
+                Usar lo que me recomienda
+              </button>
+            )}
+            <div className="tiny">
+              {advice.recommended
+                ? "Es una sugerencia calculada con tus datos. Tú decides el monto y confirmas cada paso."
+                : "Calculado con tus datos. La IA solo lo redacta: no decide tu cupo ni mueve tu plata."}
+            </div>
+          </section>
+        )}
 
         {credit && credit.status === "activa" ? (
           <section className="card stack">

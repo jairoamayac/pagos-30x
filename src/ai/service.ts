@@ -5,6 +5,7 @@ import type { Statement } from "../attestation/statement";
 import { formatMoney } from "../domain/util";
 import { LEVEL_LABEL } from "../domain/passport";
 import { nudgeNumbers, type Nudge } from "../domain/coach";
+import { adviceNumbers, type CreditAdvice } from "../domain/credit-advice";
 import { classifyByRules, type Classification } from "./rules";
 import type { LlmClient } from "./llm";
 import { numbersAreAllowed } from "./guards";
@@ -137,6 +138,22 @@ export class AiService {
         `<datos>${JSON.stringify({ tipo: n.kind, titulo: n.title, mensaje: n.text, cifras: n.facts })}</datos>`,
       n.text,
       nudgeNumbers(n),
+    );
+  }
+
+  /**
+   * Consejo de crédito. Las reglas (domain/credit-advice.ts) ya decidieron el monto, las cuotas
+   * y el momento; la IA solo lo redacta. Si inventa una cifra o algo falla, queda el texto de la regla.
+   */
+  async creditAdvice(a: CreditAdvice): Promise<{ text: string; meta: AiMeta }> {
+    return this.textOrFallback(
+      "credit-advice-v1",
+      `Reescribe este consejo sobre un microcrédito para una app de ahorro, en máximo 3 frases, español neutro, cálido y directo, tratando a la persona de "tú". ` +
+        `No cambies el monto ni el número de cuotas que propone la regla, no prometas que le van a aprobar nada, no uses términos técnicos ` +
+        `y usa SOLO las cifras y fechas de los datos. Devuelve {"text": "..."}.\n` +
+        `<datos>${JSON.stringify({ estado: a.state, titulo: a.title, mensaje: a.text, cifras: a.facts, avisos: a.cautions })}</datos>`,
+      a.text,
+      adviceNumbers(a),
     );
   }
 

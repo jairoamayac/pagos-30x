@@ -1,7 +1,7 @@
 import type { BeloPort } from "../ports/belo";
 import type { AnchorPort } from "../ports/anchor";
 import type { Bonus, Contribution, Country, CreditLine, Frequency, Goal, Installment, Mandate, Money, PassportSnapshot, SavingsAsset, ShareableField, Transaction, TxCategory, VenueSwitch } from "../domain/types";
-import { createGoal, DomainError, nextExpectedDate, progress, savedAmount, suggestContribution, transitionGoal } from "../domain/goals";
+import { createGoal, DomainError, FREQUENCY_DAYS, nextExpectedDate, progress, savedAmount, suggestContribution, transitionGoal } from "../domain/goals";
 import { creditEligibility, nextUnpaid, payInstallment, planBuilderCredit, transitionCredit, CREDIT_RULES } from "../domain/credit";
 import { computeSignals, findCircularIncome, findReturnFor, LEVEL_LABEL, scoreBreakdown, takeSnapshot, WEIGHTS } from "../domain/passport";
 import { addDays, convert, daysBetween, fromMajor, newId } from "../domain/util";
@@ -11,12 +11,13 @@ import { INCENTIVE_RULES, poolCycle, simulatedCohort, streakBonus, streakOf, tic
 import { drawCommit, runDraw, verifyDraw, type DrawResult } from "../domain/draw";
 import { natilleraById, natilleraView, type NatilleraView } from "../domain/natillera";
 import { coachNudges, type CoachGoalFacts } from "../domain/coach";
+import { creditAdvice, type CreditAdvice } from "../domain/credit-advice";
 import { agentView, cycleEnd, type PrizeContext } from "../domain/agent";
 import { JAIRO_ID, JAIRO_PRIZE_CONSENT, jairoContributions, jairoGoals } from "../adapters/demo-seed";
 import { buildStatement, type Statement } from "../attestation/statement";
 import { loadIssuerKey, signStatement, type IssuerKey, type SignedStatement } from "../attestation/signing";
 import { verifySignedStatement } from "../attestation/verify";
-import { AiService } from "../ai/service";
+import { AiService, type AiMeta } from "../ai/service";
 import type { CommitteeOpinion } from "../ai/committee";
 
 /** Apelación de un movimiento: la persona explica, el comité opina, la persona confirma. */
@@ -297,6 +298,7 @@ export class PassportApp {
       credit: lastCredit ? { ...lastCredit, installmentsList: insts.sort((a, b) => a.dueDate.localeCompare(b.dueDate)), next: nextUnpaid(insts) } : undefined,
       attestations: this.state.attestations.filter((a) => a.userId === userId).map((a) => this.publicAttestation(a)),
       aiEnabled: this.ai.enabled,
+      advice: await this.creditAdviceFor(userId),
       committee: this.state.committee[userId],
       reviewable: await this.reviewable(userId),
       appeals: this.state.appeals.filter((a) => a.userId === userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
@@ -314,7 +316,11 @@ export class PassportApp {
   }
 
   // --- metas ---------------------------------------------------------------
-  async suggestGoal(userId: string, input: { name: string; targetMajor: number; dueDate: string; frequency: Frequency }) {
+  /**
+   * Plata libre al mes: ingreso promedio menos gastos fijos (arriendo, servicios, remesas).
+   * La usan la sugerencia de aporte y el asesor de crédito, para que ambos midan con la misma vara.
+   */
+  private async monthlyFreeCash(userId: string): Promise<Money> {
     const user = await this.belo.getUser(userId);
     const snap = await this.snapshot(userId);
     const txs = await this.classified(userId);
@@ -323,7 +329,12 @@ export class PassportApp {
     const fixed = txs
       .filter((t) => t.date >= since && ["arriendo", "servicios", "remesa_enviada"].includes(t.category ?? ""))
       .reduce((s, t) => s + Math.abs(convert(t.amount, user.homeCurrency).amount), 0) / months;
-    const free = { amount: Math.max(0, snap.signals.avgMonthlyIncome.amount - Math.round(fixed)), currency: user.homeCurrency };
+    return { amount: Math.max(0, snap.signals.avgMonthlyIncome.amount - Math.round(fixed)), currency: user.homeCurrency };
+  }
+
+  async suggestGoal(userId: string, input: { name: string; targetMajor: number; dueDate: string; frequency: Frequency }) {
+    const user = await this.belo.getUser(userId);
+    const free = await this.monthlyFreeCash(userId);
     const target = fromMajor(input.targetMajor, user.homeCurrency);
     const suggestion = suggestContribution(target, input.dueDate, input.frequency, free, this.today());
     const explanation = await this.ai.explainGoal(input.name, suggestion);
@@ -554,6 +565,7 @@ export class PassportApp {
       goals: facts,
       prize: { optedIn: prizeCtx.optedIn, tickets, pot: pool.prizePot, nextDrawDate: cycleEnd(DEMO_START, k) },
       lastBonus: recent ? { amount: recent.amount, kind: recent.kind, goalName: recent.goalName, date: recent.date } : undefined,
+      credit: await this.creditAdviceFor(userId),
     }).slice(0, 4);
     const written = await Promise.all(nudges.map((n) => this.ai.coachMessage(n)));
 
@@ -596,6 +608,47 @@ export class PassportApp {
   }
 
   // --- crédito constructor ---------------------------------------------------
+  /**
+   * Asesor de crédito: cuándo y cómo pedir el microcrédito.
+   *
+   * Las reglas de `domain/credit-advice.ts` deciden el monto, las cuotas y el momento;
+   * la IA solo redacta el texto. Nunca pide el crédito: la persona confirma en la pantalla.
+   */
+  async creditAdviceFor(userId: string): Promise<CreditAdvice & { source: AiMeta["source"] }> {
+    const snap = await this.snapshot(userId);
+    const goals = this.state.goals.filter((g) => g.userId === userId);
+    const myContribs = this.state.contributions.filter((c) => goals.some((g) => g.id === c.goalId));
+    const open = goals.filter((g) => g.status === "activa" && !g.lockedByCreditId);
+    const credit = this.state.credits.find((c) => c.userId === userId && c.status === "activa");
+    const lastCredit = credit ?? [...this.state.credits].reverse().find((c) => c.userId === userId);
+    const insts = lastCredit ? this.state.installments.filter((i) => i.creditId === lastCredit.id) : [];
+    const next = nextUnpaid(insts);
+    // Los aportes de la alcancía bloqueada del crédito no cuentan para la elegibilidad.
+    const forEligibility = myContribs.filter((c) => !goals.find((g) => g.id === c.goalId)?.lockedByCreditId);
+
+    const advice = creditAdvice({
+      eligibility: creditEligibility(forEligibility, !!credit),
+      avgMonthlyIncome: snap.signals.avgMonthlyIncome,
+      monthlyFreeCash: await this.monthlyFreeCash(userId),
+      today: this.today(),
+      credit: lastCredit
+        ? {
+            status: lastCredit.status,
+            paid: insts.filter((i) => i.paidDate).length,
+            installments: lastCredit.installments,
+            nextDueDate: next?.dueDate,
+            nextAmount: next?.amount,
+          }
+        : undefined,
+      contributionEveryDays: open[0] ? FREQUENCY_DAYS[open[0].frequency] : undefined,
+      nextContributionDate: open[0] ? nextExpectedDate(open[0], myContribs) : undefined,
+      goalsAtRisk: open.filter((g) => streakOf(this.contribsOf(g.id)) > 0 && g.status !== "activa").map((g) => g.name),
+    });
+
+    const { text, meta } = await this.ai.creditAdvice(advice);
+    return { ...advice, text, source: meta.source };
+  }
+
   async requestCredit(userId: string, principalMajor: number, installments: number) {
     const dash = await this.dashboard(userId);
     if (!dash.eligibility.eligible) throw new DomainError(dash.eligibility.reason);
