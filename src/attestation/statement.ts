@@ -20,8 +20,18 @@ export interface Statement {
     cuotas?: { due: number; onTime: number };
     pagos_recurrentes?: { months: number };
     paises?: { countries: Country[] };
+    /** Opinión del comité de IA, solo si la persona eligió compartirla. Es una opinión, no una decisión. */
+    comite?: StatementCommittee;
   };
   audience?: { bankCountry: Country; language: "es" | "pt" | "en" };
+}
+
+export interface StatementCommittee {
+  asOf: string;
+  verdict: string;
+  tally: { favorable: number; con_reservas: number; desfavorable: number };
+  jurors: { title: string; vote: string; reason: string }[];
+  advisory: true;
 }
 
 export const ISSUER = "belo (prototipo, datos simulados)";
@@ -34,6 +44,7 @@ export const buildStatement = (
   issuedAt: string,
   expiresAt: string,
   audience?: Statement["audience"],
+  committee?: StatementCommittee,
 ): Statement => {
   if (fields.length === 0) throw new Error("Elige al menos un dato para compartir");
   const s = snap.signals;
@@ -59,6 +70,7 @@ export const buildStatement = (
       cuotas: want.has("cuotas") ? { due: s.installmentsDue, onTime: s.installmentsOnTime } : undefined,
       pagos_recurrentes: want.has("pagos_recurrentes") ? { months: s.recurringPaymentsMonths } : undefined,
       paises: want.has("paises") ? { countries: s.countries } : undefined,
+      comite: want.has("comite") ? committee : undefined,
     },
     audience,
   };

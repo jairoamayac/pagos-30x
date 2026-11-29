@@ -46,7 +46,8 @@ const handle = (fn: (req: Request, params: Record<string, string>) => Promise<un
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const frequency = z.enum(["semanal", "quincenal", "mensual"]);
-const field = z.enum(["ingresos", "aportes", "cuotas", "pagos_recurrentes", "paises"]);
+const field = z.enum(["ingresos", "aportes", "cuotas", "pagos_recurrentes", "paises", "comite"]);
+const category = z.enum(["ingreso", "remesa_enviada", "arriendo", "servicios", "gasto", "transferencia_propia", "otro"]);
 const id = z.string().regex(/^[a-z]+_[a-f0-9]{32}$/);
 
 export const handlers = {
@@ -81,12 +82,32 @@ export const handlers = {
     const user = currentUser(req);
     rateLimit(`issue:${user}`, 10);
     const b = await body(req, z.object({
-      fields: z.array(field).min(1).max(5),
+      fields: z.array(field).min(1).max(6),
       validDays: z.number().int().min(1).max(90),
       audience: z.object({ bankCountry: z.enum(["CO", "PE", "AR", "BR", "BO", "CL"]), language: z.enum(["es", "pt", "en"]) }).optional(),
       consent: z.literal(true),
     }));
     return (await getApp()).issue(user, b.fields, b.validDays, b.audience);
+  }),
+
+  /** Comité de IA: opinión sobre el pasaporte actual. Limitado porque llama al modelo tres veces. */
+  committee: handle(async (req) => {
+    const user = currentUser(req);
+    rateLimit(`committee:${user}`, 10);
+    await body(req, z.object({}));
+    return (await getApp()).reviewCredit(user);
+  }),
+
+  appeal: handle(async (req) => {
+    const user = currentUser(req);
+    rateLimit(`appeal:${user}`, 10);
+    const b = await body(req, z.object({ txId: z.string().min(1).max(80), proposedCategory: category, claim: z.string().min(5).max(400), evidence: z.string().max(400).default("") }));
+    return (await getApp()).appeal(user, { ...b, evidence: b.evidence ?? "" });
+  }),
+
+  resolveAppeal: handle(async (req, p) => {
+    const b = await body(req, z.object({ accept: z.boolean(), confirmed: z.literal(true) }));
+    return (await getApp()).resolveAppeal(currentUser(req), id.parse(p.id), b.accept);
   }),
 
   revokeStatement: handle(async (req, p) => (await getApp()).revoke(currentUser(req), id.parse(p.id))),

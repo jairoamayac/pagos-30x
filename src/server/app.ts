@@ -1,15 +1,32 @@
 import type { BeloPort } from "../ports/belo";
 import type { AnchorPort } from "../ports/anchor";
-import type { Contribution, Country, CreditLine, Frequency, Goal, Installment, PassportSnapshot, SavingsAsset, ShareableField, Transaction } from "../domain/types";
+import type { Contribution, Country, CreditLine, Frequency, Goal, Installment, PassportSnapshot, SavingsAsset, ShareableField, Transaction, TxCategory } from "../domain/types";
 import { createGoal, DomainError, nextExpectedDate, progress, savedAmount, suggestContribution, transitionGoal } from "../domain/goals";
 import { creditEligibility, nextUnpaid, payInstallment, planBuilderCredit, transitionCredit, CREDIT_RULES } from "../domain/credit";
-import { computeSignals, LEVEL_LABEL, scoreBreakdown, takeSnapshot, WEIGHTS } from "../domain/passport";
+import { computeSignals, findCircularIncome, findReturnFor, LEVEL_LABEL, scoreBreakdown, takeSnapshot, WEIGHTS } from "../domain/passport";
 import { addDays, convert, fromMajor, newId } from "../domain/util";
 import { savingsValue, YIELD_RULES } from "../domain/yield";
 import { buildStatement, type Statement } from "../attestation/statement";
 import { loadIssuerKey, signStatement, type IssuerKey, type SignedStatement } from "../attestation/signing";
 import { verifySignedStatement } from "../attestation/verify";
 import { AiService } from "../ai/service";
+import type { CommitteeOpinion } from "../ai/committee";
+
+/** Apelación de un movimiento: la persona explica, el comité opina, la persona confirma. */
+export interface Appeal {
+  id: string;
+  userId: string;
+  txId: string;
+  proposedCategory: TxCategory;
+  claim: string;
+  evidence: string;
+  opinion: CommitteeOpinion;
+  status: "propuesta" | "aplicada" | "descartada";
+  createdAt: string;
+}
+
+/** Movimientos que la persona puede apelar: ingresos que no cuentan para el puntaje. */
+export type ReviewReason = "dio_vueltas" | "no_cuenta_como_ingreso";
 
 export interface AttestationRecord {
   id: string;
@@ -31,12 +48,15 @@ export interface DemoState {
   credits: CreditLine[];
   installments: Installment[];
   attestations: AttestationRecord[];
+  committee: Record<string, CommitteeOpinion>; // última opinión de crédito por persona
+  appeals: Appeal[];
+  overrides: Record<string, { category: TxCategory; reviewedByAppeal: boolean }>; // por id de movimiento
   audit: AuditEvent[]; // solo se anexa
 }
 
 export const DEMO_START = process.env.DEMO_START_DATE ?? "2026-11-28";
 
-const emptyState = (): DemoState => ({ clockOffsetDays: 0, goals: [], contributions: [], credits: [], installments: [], attestations: [], audit: [] });
+const emptyState = (): DemoState => ({ clockOffsetDays: 0, goals: [], contributions: [], credits: [], installments: [], attestations: [], committee: {}, appeals: [], overrides: {}, audit: [] });
 
 export class PassportApp {
   state: DemoState = emptyState();
@@ -75,7 +95,11 @@ export class PassportApp {
     const txs = await this.belo.listTransactions(userId, this.today());
     const cls = await this.ai.classify(txs, user.residenceCountry);
     const byId = new Map(cls.map((c) => [c.id, c]));
-    return txs.map((t) => ({ ...t, category: byId.get(t.id)?.category ?? t.category, categorySource: byId.get(t.id)?.source ?? t.categorySource }));
+    return txs.map((t) => {
+      const o = this.state.overrides[t.id];
+      if (o) return { ...t, category: o.category, categorySource: "persona" as const, reviewedByAppeal: o.reviewedByAppeal };
+      return { ...t, category: byId.get(t.id)?.category ?? t.category, categorySource: byId.get(t.id)?.source ?? t.categorySource };
+    });
   }
 
   async snapshot(userId: string): Promise<PassportSnapshot> {
@@ -123,6 +147,9 @@ export class PassportApp {
       credit: lastCredit ? { ...lastCredit, installmentsList: insts.sort((a, b) => a.dueDate.localeCompare(b.dueDate)), next: nextUnpaid(insts) } : undefined,
       attestations: this.state.attestations.filter((a) => a.userId === userId).map((a) => this.publicAttestation(a)),
       aiEnabled: this.ai.enabled,
+      committee: this.state.committee[userId],
+      reviewable: await this.reviewable(userId),
+      appeals: this.state.appeals.filter((a) => a.userId === userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       anchorNetwork: this.anchor.network,
     };
   }
@@ -242,6 +269,64 @@ export class PassportApp {
     return paid;
   }
 
+  // --- comité de IA -------------------------------------------------------------
+  /** Pide la opinión del comité sobre el pasaporte actual. Solo opina: no cambia ni el puntaje ni la elegibilidad. */
+  async reviewCredit(userId: string) {
+    const snap = await this.snapshot(userId);
+    const txs = await this.classified(userId);
+    const remittanceCountries = [...new Set(txs.filter((t) => t.category === "remesa_enviada" && t.counterpartyCountry).map((t) => t.counterpartyCountry!))].sort();
+    const opinion = await this.ai.reviewCredit({ score: snap.score, level: LEVEL_LABEL[snap.level], signals: snap.signals, remittanceCountries }, this.today(), newId("cmt"));
+    this.state.committee[userId] = opinion;
+    this.log(userId, "comite_credito_consultado", opinion.id);
+    return opinion;
+  }
+
+  /** Ingresos que hoy no suman y que la persona puede explicar. */
+  private async reviewable(userId: string) {
+    const txs = await this.classified(userId);
+    const circular = findCircularIncome(txs);
+    const pending = new Set(this.state.appeals.filter((a) => a.userId === userId && a.status !== "descartada").map((a) => a.txId));
+    return txs
+      .filter((t) => t.amount.amount > 0 && !pending.has(t.id) && (circular.has(t.id) || (t.category !== "ingreso" && t.categorySource !== "persona")))
+      .slice(0, 10)
+      .map((t) => ({
+        id: t.id, date: t.date, amount: t.amount, counterparty: t.counterparty, description: t.description, category: t.category,
+        reason: (circular.has(t.id) ? "dio_vueltas" : "no_cuenta_como_ingreso") as ReviewReason,
+      }));
+  }
+
+  /** La persona apela un movimiento. El comité revisa y propone; nada cambia hasta que ella confirme. */
+  async appeal(userId: string, input: { txId: string; proposedCategory: TxCategory; claim: string; evidence: string }) {
+    const txs = await this.classified(userId);
+    const tx = txs.find((t) => t.id === input.txId);
+    if (!tx) throw new DomainError("Movimiento no encontrado");
+    if (tx.amount.amount <= 0) throw new DomainError("Solo se pueden apelar movimientos que entraron");
+    if (this.state.appeals.some((a) => a.txId === tx.id && a.status !== "descartada")) throw new DomainError("Ya apelaste este movimiento");
+    const wasCircular = findCircularIncome(txs).has(tx.id);
+    const ret = wasCircular ? findReturnFor(txs, tx) : undefined;
+    const opinion = await this.ai.reviewAppeal(
+      { tx, wasCircular, returnTx: ret, proposedCategory: input.proposedCategory, claim: input.claim, evidence: input.evidence },
+      this.today(),
+      newId("cmt"),
+    );
+    const a: Appeal = { id: newId("apl"), userId, txId: tx.id, proposedCategory: input.proposedCategory, claim: input.claim, evidence: input.evidence, opinion, status: "propuesta", createdAt: new Date().toISOString() };
+    this.state.appeals.push(a);
+    this.log(userId, "apelacion_revisada_por_comite", a.id);
+    return a;
+  }
+
+  /** La persona confirma o descarta la propuesta. Solo se aplica si el comité opinó a favor. */
+  resolveAppeal(userId: string, appealId: string, accept: boolean) {
+    const a = this.state.appeals.find((x) => x.id === appealId && x.userId === userId);
+    if (!a) throw new DomainError("Apelación no encontrada");
+    if (a.status !== "propuesta") throw new DomainError("Esta apelación ya se resolvió");
+    if (accept && a.opinion.verdict !== "favorable") throw new DomainError("El comité no opinó a favor: no se puede aplicar este cambio");
+    a.status = accept ? "aplicada" : "descartada";
+    if (accept) this.state.overrides[a.txId] = { category: a.proposedCategory, reviewedByAppeal: true };
+    this.log(userId, accept ? "apelacion_aplicada_por_la_persona" : "apelacion_descartada", a.id);
+    return a;
+  }
+
   // --- extracto verificable ------------------------------------------------
   async issue(userId: string, fields: ShareableField[], validDays: number, audience?: { bankCountry: Country; language: "es" | "pt" | "en" }) {
     if (validDays < 1 || validDays > 90) throw new DomainError("El permiso puede durar entre 1 y 90 días");
@@ -249,7 +334,10 @@ export class PassportApp {
     const snap = await this.snapshot(userId);
     const issuedAt = new Date(this.today() + "T12:00:00Z").toISOString();
     const expiresAt = new Date(addDays(this.today(), validDays) + "T12:00:00Z").toISOString();
-    const statement = buildStatement(user, snap, fields, issuedAt, expiresAt, audience);
+    const c = this.state.committee[userId];
+    if (fields.includes("comite") && !c) throw new DomainError("Primero pide la opinión del comité");
+    const committee = c && { asOf: c.asOf, verdict: c.verdict, tally: c.tally, jurors: c.jurors.map((j) => ({ title: j.title, vote: j.vote, reason: j.reason })), advisory: true as const };
+    const statement = buildStatement(user, snap, fields, issuedAt, expiresAt, audience, committee);
     const signed = signStatement(statement, this.key);
     const rec = await this.anchor.anchor(signed.digest, Date.parse(issuedAt) / 1000, Date.parse(expiresAt) / 1000);
     const att: AttestationRecord = { id: newId("ext"), userId, signed, anchorRef: rec.ref, createdAt: issuedAt, views: [], revoked: false };

@@ -13,6 +13,7 @@ const FIELDS: { id: ShareableField; label: string; hint: string }[] = [
   { id: "cuotas", label: "Cuotas de crédito", hint: "Cuántas pagaste a tiempo" },
   { id: "pagos_recurrentes", label: "Pagos recurrentes", hint: "Arriendo y envíos a tu familia" },
   { id: "paises", label: "Países", hint: "Dónde tienes movimientos" },
+  { id: "comite", label: "Opinión del comité de IA", hint: "Los votos y razones de los tres jurados" },
 ];
 
 const BANKS = [
@@ -39,6 +40,7 @@ export default function ShareScreen() {
   const s = data.snapshot.signals;
   const toggle = (f: ShareableField) => setFields((x) => (x.includes(f) ? x.filter((y) => y !== f) : [...x, f]));
   const b = BANKS.find((x) => x.id === bank)!;
+  const sendFields = fields.filter((f) => f !== "comite" || data.committee);
 
   if (issued) {
     return (
@@ -66,7 +68,7 @@ export default function ShareScreen() {
       <main className="content">
         <section className="card stack">
           <h2>¿Qué quieres compartir?</h2>
-          {FIELDS.map((f) => (
+          {FIELDS.filter((f) => f.id !== "comite" || data.committee).map((f) => (
             <label key={f.id} className="toggle">
               <span><strong style={{ fontSize: 15 }}>{f.label}</strong><br /><span className="tiny" id={`hint-${f.id}`}>{f.hint}</span></span>
               <input
@@ -105,21 +107,22 @@ export default function ShareScreen() {
             {fields.includes("cuotas") && <div className="row"><span className="muted">Cuotas a tiempo</span><strong>{s.installmentsOnTime} de {s.installmentsDue}</strong></div>}
             {fields.includes("pagos_recurrentes") && <div className="row"><span className="muted">Meses con pagos recurrentes</span><strong>{s.recurringPaymentsMonths}</strong></div>}
             {fields.includes("paises") && <div className="row"><span className="muted">Países</span><strong>{s.countries.join(", ")}</strong></div>}
+            {fields.includes("comite") && data.committee && <div className="row"><span className="muted">Opinión del comité</span><strong>{data.committee.tally.favorable} de 3 a favor</strong></div>}
           </div>
           <div className="tiny">No se comparte el detalle de tus gastos ni a quién le envías plata.</div>
-          <button className="btn" disabled={!fields.length} onClick={() => setConfirming(true)}>Generar extracto</button>
+          <button className="btn" disabled={!sendFields.length} onClick={() => setConfirming(true)}>Generar extracto</button>
         </section>
       </main>
 
       {confirming && (
         <ConfirmSheet
           title="Autorizo compartir"
-          rows={[["Datos", `${fields.length} tipos`], ["Destino", b.label], ["Vigencia", `${days} días`]]}
+          rows={[["Datos", `${sendFields.length} tipos`], ["Destino", b.label], ["Vigencia", `${days} días`]]}
           note="belo firma este extracto y registra su huella en una red pública. Ningún dato personal va a esa red. Puedes revocarlo cuando quieras."
           confirmLabel="Autorizar y generar"
           onCancel={() => setConfirming(false)}
           onConfirm={async () => {
-            const r = await api.issue({ fields, validDays: days, audience: { bankCountry: b.country, language: b.language } });
+            const r = await api.issue({ fields: sendFields, validDays: days, audience: { bankCountry: b.country, language: b.language } });
             setIssued(r);
             setConfirming(false);
             notifyChanged();
