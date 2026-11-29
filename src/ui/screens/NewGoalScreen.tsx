@@ -83,10 +83,13 @@ export default function NewGoalScreen() {
           </div>
           <div className="field">
             <label id="asset-label">¿Dónde se guarda tu ahorro?</label>
-            <div className="segmented" role="group" aria-labelledby="asset-label">
+            <div className="group" role="group" aria-labelledby="asset-label">
               {GOAL_ASSETS.map((a) => (
-                <button key={a} type="button" aria-pressed={asset === a} onClick={() => setAsset(a)}>
-                  {YIELD_RULES.assets[a].label} · {pct(YIELD_RULES.assets[a].apy)}
+                <button key={a} type="button" className="group-row" aria-pressed={asset === a} onClick={() => setAsset(a)}>
+                  <span className="icon-circle" aria-hidden="true">{a === "COLt" ? "🇨🇴" : "💵"}</span>
+                  <span className="grow"><strong>{YIELD_RULES.assets[a].label}</strong><span className="tiny">{YIELD_RULES.assets[a].ticker}</span></span>
+                  <span className="rate">{pct(YIELD_RULES.assets[a].apy)}</span>
+                  <span className="radio" aria-hidden="true" />
                 </button>
               ))}
             </div>
@@ -112,6 +115,7 @@ export default function NewGoalScreen() {
       {confirming && sug && (
         <ConfirmSheet
           title="Confirma tu alcancía"
+          lead={{ label: `Vas a ahorrar para ${name}`, amount: formatMoney({ amount: targetNum * 100, currency: "COP" }) }}
           rows={[
             ["Alcancía", name],
             ["Monto", formatMoney({ amount: targetNum * 100, currency: "COP" })],

@@ -98,11 +98,11 @@ const Streaks = ({ data }: { data: Grow }) => (
               <strong>{s.name}</strong>
               <span className={`badge ${s.tierIndex > 0 ? "good" : "neutral"}`}>{s.tier.label}</span>
             </div>
-            <div className="row tiny">
+            <div className="row wrap tiny">
               <span>{s.streak} aportes seguidos a tiempo{s.tier.bonusApy > 0 ? ` · +${pct(s.tier.bonusApy)} al año` : ""}</span>
               {s.next && s.status === "activa" && <span className="nowrap">{missingText(s.next.missing)} para {s.next.tier.label.toLowerCase()}</span>}
             </div>
-            {s.next && s.status === "activa" && <ProgressBar value={1 - s.next.missing / Math.max(1, s.next.tier.min - (s.tier.min ?? 0))} label={`Avance a ${s.next.tier.label}`} />}
+            {s.next && s.status === "activa" && <ProgressBar value={s.streak / Math.max(1, s.next.tier.min)} label={`Avance a ${s.next.tier.label}`} />}
           </a>
         ))}
       </div>

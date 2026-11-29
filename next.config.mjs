@@ -26,6 +26,8 @@ const nextConfig = {
   // Servidor autocontenido para el contenedor de Cloud Run (ver Dockerfile).
   output: "standalone",
   reactStrictMode: true,
+  // Sin el indicador "N" de desarrollo: tapaba la pestaña Inicio durante la demo.
+  devIndicators: false,
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
