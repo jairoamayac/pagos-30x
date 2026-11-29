@@ -102,6 +102,13 @@ export interface PassportSignals {
   recurringPaymentsMonths: number; // meses con remesa/arriendo pagado
   countries: Country[];
   flaggedCircularFlows: number;
+  /**
+   * Ingresos del período que cuentan porque la persona ganó una apelación. Los declaró ella
+   * y los revisó el comité de IA, pero belo no los verificó con un tercero. No entran a la
+   * fórmula: solo se informan para que el banco sepa qué parte del ingreso es declarada.
+   */
+  appealedIncomeCount: number;
+  appealedIncomeTotal: Money;
 }
 
 export type PassportLevel = "empezando" | "constante" | "listo_credito" | "historial_solido";

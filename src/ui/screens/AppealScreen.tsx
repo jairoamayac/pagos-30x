@@ -76,7 +76,7 @@ export default function AppealScreen() {
           <ConfirmSheet
             title="Confirma el cambio"
             rows={[["Nueva categoría", CATEGORIES.find((c) => c.id === result.proposedCategory)?.label ?? result.proposedCategory], ["Opinión del comité", "A favor"]]}
-            note="El cambio queda registrado con tu explicación. Si compartes tu extracto, el banco ve la misma información que el comité."
+            note="El cambio queda registrado con tu explicación. Si compartes tus ingresos, el banco verá que este ingreso cuenta por una apelación y que lo declaraste tú."
             confirmLabel="Confirmar"
             onCancel={() => setConfirming(false)}
             onConfirm={async () => { setResult(await api.resolveAppeal(result.id, true)); setConfirming(false); notifyChanged(); }}

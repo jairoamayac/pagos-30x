@@ -14,10 +14,6 @@ import { convert, daysBetween, monthKey, newId } from "./util";
 export const FORMULA_VERSION = "2026.11-v1";
 const WINDOW_MONTHS = 6;
 
-/**
- * Detecta plata que "da vueltas": entra de una contraparte y sale a la misma
- * en ≤3 días por un monto parecido (±5 %). Esos ingresos no cuentan.
- */
 /** El movimiento que "devolvió" un ingreso: sale a la misma contraparte en ≤3 días por un monto parecido (±5 %). */
 export const findReturnFor = (txs: Transaction[], inc: Transaction): Transaction | undefined =>
   txs.find(
@@ -76,6 +72,7 @@ export const computeSignals = (
   const incomeMonthSet = new Set(incomes.map((t) => monthKey(t.date)));
   const windowMonths = Math.min(WINDOW_MONTHS, Math.max(1, monthsOfHistory));
   const totalIncome = incomes.reduce((s, t) => s + convert(t.amount, homeCurrency).amount, 0);
+  const appealed = incomes.filter((t) => t.reviewedByAppeal);
 
   const recurring = valid.filter(
     (t) => (t.category === "remesa_enviada" || t.category === "arriendo") && months.includes(monthKey(t.date)),
@@ -99,6 +96,8 @@ export const computeSignals = (
     recurringPaymentsMonths: new Set(recurring.map((t) => monthKey(t.date))).size,
     countries: [...countries].sort(),
     flaggedCircularFlows: [...circular].filter((id) => txs.find((t) => t.id === id)!.amount.amount > 0).length,
+    appealedIncomeCount: appealed.length,
+    appealedIncomeTotal: { amount: appealed.reduce((s, t) => s + convert(t.amount, homeCurrency).amount, 0), currency: homeCurrency },
   };
 };
 

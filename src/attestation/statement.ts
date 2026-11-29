@@ -15,7 +15,13 @@ export interface Statement {
   monthsOfHistory: number;
   shared: ShareableField[];
   data: {
-    ingresos?: { incomeMonths: number; incomeRegularity: number; avgMonthlyIncome: Money };
+    ingresos?: {
+      incomeMonths: number;
+      incomeRegularity: number;
+      avgMonthlyIncome: Money;
+      /** Ingresos que cuentan por una apelación: declarados por la persona, sin verificar por un tercero. */
+      fromAppeals: { count: number; total: Money };
+    };
     aportes?: { due: number; onTime: number };
     cuotas?: { due: number; onTime: number };
     pagos_recurrentes?: { months: number };
@@ -64,7 +70,12 @@ export const buildStatement = (
     shared: [...want].sort(),
     data: {
       ingresos: want.has("ingresos")
-        ? { incomeMonths: s.incomeMonths, incomeRegularity: s.incomeRegularity, avgMonthlyIncome: s.avgMonthlyIncome }
+        ? {
+            incomeMonths: s.incomeMonths,
+            incomeRegularity: s.incomeRegularity,
+            avgMonthlyIncome: s.avgMonthlyIncome,
+            fromAppeals: { count: s.appealedIncomeCount, total: s.appealedIncomeTotal },
+          }
         : undefined,
       aportes: want.has("aportes") ? { due: s.contributionsDue, onTime: s.contributionsOnTime } : undefined,
       cuotas: want.has("cuotas") ? { due: s.installmentsDue, onTime: s.installmentsOnTime } : undefined,

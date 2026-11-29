@@ -102,6 +102,15 @@ export default function VerifyScreen({ id }: { id: string }) {
                   <tr><td>Meses de historial</td><td>{st.monthsOfHistory}</td></tr>
                   {d.ingresos && <tr><td>Ingreso mensual promedio</td><td>{formatMoney(d.ingresos.avgMonthlyIncome)}</td></tr>}
                   {d.ingresos && <tr><td>Meses con ingresos</td><td>{d.ingresos.incomeMonths}</td></tr>}
+                  {d.ingresos && (
+                    <tr>
+                      <td>
+                        Ingresos reconocidos por apelación
+                        {d.ingresos.fromAppeals.count > 0 && <div className="tiny">Declarados por la persona y revisados por el comité de IA. belo no los verificó con un tercero.</div>}
+                      </td>
+                      <td>{d.ingresos.fromAppeals.count > 0 ? `${d.ingresos.fromAppeals.count} · ${formatMoney(d.ingresos.fromAppeals.total)}` : "Ninguno"}</td>
+                    </tr>
+                  )}
                   {d.aportes && <tr><td>Aportes de ahorro a tiempo</td><td>{d.aportes.onTime} de {d.aportes.due}</td></tr>}
                   {d.cuotas && <tr><td>Cuotas a tiempo</td><td>{d.cuotas.onTime} de {d.cuotas.due}</td></tr>}
                   {d.pagos_recurrentes && <tr><td>Meses con pagos recurrentes</td><td>{d.pagos_recurrentes.months}</td></tr>}

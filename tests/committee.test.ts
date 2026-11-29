@@ -72,6 +72,32 @@ test("apelación con factura de un pago por Nequi: el comité opina a favor, la 
   assert.throws(() => app.resolveAppeal(U, a.id, true), /ya se resolvió/);
 });
 
+test("el extracto le dice al banco qué ingresos cuentan por apelación (transparencia)", async () => {
+  const app = newApp();
+  // Sin apelaciones: el extracto lo dice en cero.
+  const clean = app.getSigned((await app.issue(U, ["ingresos"], 30)).id);
+  assert.deepEqual(clean.statement.data.ingresos?.fromAppeals.count, 0);
+
+  const before = await app.snapshot(U);
+  const nequi = (await app.dashboard(U)).reviewable.find((t) => t.counterparty === "Dayana Mora")!;
+  const a = await app.appeal(U, {
+    txId: nequi.id, proposedCategory: "ingreso",
+    claim: "Dayana es una clienta: me pagó un logo por Nequi y lo pasé a belo",
+    evidence: "Factura electrónica FE-118 a nombre de Dayana Mora por diseño de logo",
+  });
+  app.resolveAppeal(U, a.id, true);
+  const after = await app.snapshot(U);
+  assert.equal(after.signals.appealedIncomeCount, 1);
+  assert.equal(after.signals.appealedIncomeTotal.amount, nequi.amount.amount);
+  assert.equal(after.score, before.score, "informarlo no cambia el puntaje");
+
+  const signed = app.getSigned((await app.issue(U, ["ingresos"], 30)).id);
+  assert.equal(signed.statement.data.ingresos?.fromAppeals.count, 1, "va firmado en el extracto");
+  const v = await app.verify(signed);
+  assert.equal(v.status, "autentico");
+  assert.match(v.summary!.text, /apelación/, "el resumen para el banco lo menciona");
+});
+
 test("la opinión del comité viaja firmada en el extracto y alterarla se detecta", async () => {
   const app = newApp();
   await assert.rejects(app.issue(U, ["ingresos", "comite"], 30), /comité/);

@@ -97,17 +97,20 @@ export class AiService {
     if (lang === "pt") {
       parts.push(`Cliente com ${st.monthsOfHistory} meses de histórico na belo, nível "${LEVEL_LABEL[st.level]}" (pontuação ${st.score}/100, fórmula ${st.formulaVersion}).`);
       if (d.ingresos) parts.push(`Recebeu renda em ${d.ingresos.incomeMonths} meses, média de ${formatMoney(d.ingresos.avgMonthlyIncome, "pt-BR")} por mês.`);
+      if (d.ingresos?.fromAppeals.count) parts.push(`Inclui ${d.ingresos.fromAppeals.count} renda(s) reconhecida(s) por recurso, declarada(s) pela pessoa (${formatMoney(d.ingresos.fromAppeals.total, "pt-BR")}), sem verificação de terceiros.`);
       if (d.aportes) parts.push(`Cumpriu ${d.aportes.onTime} de ${d.aportes.due} aportes de poupança no prazo.`);
       if (d.cuotas) parts.push(`Pagou ${d.cuotas.onTime} de ${d.cuotas.due} parcelas no prazo.`);
       if (d.pagos_recurrentes) parts.push(`Pagamentos recorrentes (aluguel ou remessas) em ${d.pagos_recurrentes.months} meses.`);
     } else {
       parts.push(`Persona con ${st.monthsOfHistory} meses de historial en belo, nivel "${LEVEL_LABEL[st.level]}" (puntaje ${st.score}/100, fórmula ${st.formulaVersion}).`);
       if (d.ingresos) parts.push(`Recibió ingresos en ${d.ingresos.incomeMonths} meses, con un promedio de ${formatMoney(d.ingresos.avgMonthlyIncome)} al mes.`);
+      if (d.ingresos?.fromAppeals.count) parts.push(`Incluye ${d.ingresos.fromAppeals.count} ingreso(s) reconocido(s) por apelación, declarado(s) por la persona (${formatMoney(d.ingresos.fromAppeals.total)}), sin verificación de un tercero.`);
       if (d.aportes) parts.push(`Cumplió ${d.aportes.onTime} de ${d.aportes.due} aportes de ahorro a tiempo.`);
       if (d.cuotas) parts.push(`Pagó ${d.cuotas.onTime} de ${d.cuotas.due} cuotas a tiempo.`);
       if (d.pagos_recurrentes) parts.push(`Pagos recurrentes (arriendo o remesas) en ${d.pagos_recurrentes.months} meses.`);
     }
     if (d.ingresos) allowed.push(String(d.ingresos.incomeMonths), formatMoney(d.ingresos.avgMonthlyIncome), formatMoney(d.ingresos.avgMonthlyIncome, "pt-BR"));
+    if (d.ingresos?.fromAppeals.count) allowed.push(String(d.ingresos.fromAppeals.count), formatMoney(d.ingresos.fromAppeals.total), formatMoney(d.ingresos.fromAppeals.total, "pt-BR"));
     if (d.aportes) allowed.push(String(d.aportes.onTime), String(d.aportes.due));
     if (d.cuotas) allowed.push(String(d.cuotas.onTime), String(d.cuotas.due));
     if (d.pagos_recurrentes) allowed.push(String(d.pagos_recurrentes.months));
