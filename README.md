@@ -6,6 +6,8 @@ La persona sin historial ahorra en una alcancía que genera rendimiento (en peso
 
 Para que la persona **mantenga su plata** en belo, la pestaña **Crecer** suma un agente de rendimiento que compara opciones en varias redes con tasas públicas reales y propone la mejor (la persona confirma cada cambio), más cuatro mecanismos de teoría de juegos: rachas con tasa mejor, pozo de constancia, ahorro con premios y natillera digital. belo no pone plata en ninguno.
 
+Documentación técnica y de negocio (5 páginas): [`docs/DOCUMENTACION.md`](docs/DOCUMENTACION.md).
+
 ## Correrlo
 
 ```bash
