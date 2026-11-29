@@ -1,0 +1,23 @@
+1
+00:00:00,500 --> 00:00:08,400
+Ella es María, peruana en Bogotá. Le manda plata a su familia cada mes, pero los bancos le dicen que no tiene historial.
+
+2
+00:00:09,000 --> 00:00:18,300
+En belo crea una alcancía para su portátil. La app le sugiere cuánto apartar, su ahorro rinde, y cada aporte a tiempo suma a su historial.
+
+3
+00:00:19,100 --> 00:00:30,500
+Con ocho aportes a tiempo se habilita su primer crédito. El monto queda guardado a su nombre y lo paga en cuotas: belo no arriesga plata.
+
+4
+00:00:31,300 --> 00:00:40,200
+Su puntaje sale de una fórmula pública, y un comité de tres jurados de inteligencia artificial lo revisa a ciegas.
+
+5
+00:00:41,400 --> 00:00:51,800
+Ella decide qué compartir y con quién. belo lo firma, y el banco lo verifica en segundos. Si alguien cambia una cifra... alterado.
+
+6
+00:00:52,400 --> 00:00:57,000
+Su historial es suyo, y cruza fronteras con ella.
