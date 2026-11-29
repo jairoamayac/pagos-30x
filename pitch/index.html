@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pasaporte Financiero · pitch · Hackathon 30x</title>
+<style>
+  :root {
+    --brand: #84f5c4; --brand-2: #4fd6a0; --brand-soft: #385446;
+    --bg: #0f0f10; --bg-2: #1b1b1b; --surface: #2c2c2c; --surface-2: #404040;
+    --ink: #ffffff; --ink-2: #b4b4b4; --ink-3: #8c8c8c;
+    --warn: #ffc46b; --bad: #ff7a7a;
+    --font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; }
+
+  /* --- escenario ------------------------------------------------------------ */
+  .deck { position: fixed; inset: 0; }
+  .slide {
+    position: absolute; inset: 0; padding: 7vh 8vw 10vh; display: flex; flex-direction: column; justify-content: center; gap: 3.2vh;
+    opacity: 0; pointer-events: none; transform: translateY(24px) scale(.985); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1);
+  }
+  .slide.on { opacity: 1; pointer-events: auto; transform: none; }
+  .slide.on .rise { animation: rise .8s cubic-bezier(.2,.8,.2,1) both; }
+  .slide.on .rise:nth-child(2) { animation-delay: .08s } .slide.on .rise:nth-child(3) { animation-delay: .16s }
+  .slide.on .rise:nth-child(4) { animation-delay: .24s } .slide.on .rise:nth-child(5) { animation-delay: .32s }
+  .slide.on .rise:nth-child(6) { animation-delay: .40s }
+  @keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+
+  /* fondo vivo */
+  .glow { position: fixed; inset: -20%; pointer-events: none; z-index: -1;
+    background:
+      radial-gradient(40vw 40vw at var(--gx, 80%) var(--gy, 20%), rgba(132,245,196,.16), transparent 60%),
+      radial-gradient(35vw 35vw at 10% 90%, rgba(79,214,160,.10), transparent 60%);
+    transition: background-position 1s; }
+  .grid { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .22;
+    background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%); }
+
+  /* tipografía */
+  .kicker { font-size: clamp(12px, 1.1vw, 16px); letter-spacing: .18em; text-transform: uppercase; color: var(--brand); font-weight: 700; }
+  h1 { font-size: clamp(44px, 6.4vw, 104px); line-height: .98; letter-spacing: -.04em; font-weight: 800; }
+  h2 { font-size: clamp(32px, 4vw, 64px); line-height: 1.04; letter-spacing: -.03em; font-weight: 800; }
+  h3 { font-size: clamp(17px, 1.45vw, 23px); letter-spacing: -.01em; font-weight: 700; }
+  p, li { font-size: clamp(15px, 1.35vw, 21px); color: var(--ink-2); line-height: 1.45; }
+  .lead { font-size: clamp(18px, 1.8vw, 28px); color: var(--ink-2); max-width: 60ch; line-height: 1.4; }
+  .mint { color: var(--brand); }
+  .grad { background: linear-gradient(100deg, #fff 10%, var(--brand) 60%, #3ccf95); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tiny { font-size: clamp(11px, .9vw, 14px); color: var(--ink-3); }
+
+  /* piezas */
+  .row { display: flex; gap: 2vw; align-items: stretch; }
+  .cols-2 { display: grid; grid-template-columns: 1.1fr .9fr; gap: 4vw; align-items: center; }
+  .cards { display: grid; gap: 1.4vw; grid-template-columns: repeat(var(--n, 3), 1fr); }
+  .card { background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.09); border-radius: 22px; padding: clamp(16px, 1.7vw, 28px); display: grid; gap: 10px; align-content: start; position: relative; overflow: hidden; backdrop-filter: blur(6px); }
+  .card.hl { border-color: rgba(132,245,196,.45); box-shadow: 0 0 0 1px rgba(132,245,196,.15), 0 20px 60px -20px rgba(132,245,196,.35); }
+  .card .num { font-size: clamp(36px, 4.6vw, 76px); font-weight: 800; letter-spacing: -.04em; color: var(--ink); line-height: 1; }
+  .card .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--brand-soft); font-size: 24px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: clamp(11px, .95vw, 14px); width: max-content; }
+  .pill.warn { background: #3a2c12; color: var(--warn); } .pill.bad { background: #3d1c1c; color: var(--bad); } .pill.gray { background: #333; color: var(--ink-2); }
+  .src { position: absolute; bottom: 4vh; left: 8vw; right: 8vw; }
+
+  /* portada */
+  .cover h1 span { display: block; }
+  .cover .lead, .cover h1 { max-width: 52vw; }
+  .stamp { position: absolute; right: 8vw; top: 50%; transform: translateY(-50%) rotate(-8deg); width: clamp(220px, 26vw, 420px); aspect-ratio: 1.42; border-radius: 22px;
+    background: linear-gradient(135deg, #1f3a2f, #0f1f19 55%, #24453a); border: 1px solid rgba(132,245,196,.35); padding: 22px; display: grid; align-content: space-between;
+    box-shadow: 0 40px 90px -30px rgba(132,245,196,.45); animation: float 6s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-53%) rotate(-6deg); } }
+  .stamp .chip { width: 46px; height: 34px; border-radius: 7px; background: linear-gradient(135deg,#e8d38a,#a8893b); }
+  .stamp .mrz { font-family: ui-monospace, Menlo, monospace; font-size: clamp(9px,.8vw,12px); color: rgba(132,245,196,.75); letter-spacing: .08em; line-height: 1.5; }
+  .flags { display: flex; gap: 8px; font-size: clamp(20px, 2vw, 30px); }
+
+  /* círculo vicioso */
+  .loop { position: relative; width: clamp(280px, 30vw, 460px); aspect-ratio: 1; justify-self: center; }
+  .loop svg { width: 100%; height: 100%; animation: spin 14s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loop .lbl { position: absolute; font-weight: 800; font-size: clamp(16px, 1.6vw, 26px); text-align: center; width: 60%; left: 20%; }
+  .loop .lbl.a { top: 18%; } .loop .lbl.b { bottom: 18%; color: var(--bad); }
+  .loop .x { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(42px, 5vw, 80px); }
+
+  /* persona */
+  .persona { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+  .avatar { width: clamp(64px, 6vw, 96px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: clamp(30px, 3vw, 46px); font-weight: 800; color: #0f0f0f; background: var(--brand); }
+  .quote { font-size: clamp(20px, 2.1vw, 34px); color: var(--ink); font-weight: 600; letter-spacing: -.01em; line-height: 1.25; }
+
+  /* pasos de la solución */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2vw; counter-reset: s; position: relative; }
+  .steps::before { content: ""; position: absolute; top: 34px; left: 6%; right: 6%; height: 2px; background: linear-gradient(90deg, var(--brand), rgba(132,245,196,.1)); }
+  .step { position: relative; display: grid; gap: 10px; }
+  .step .dot { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-2); border: 2px solid var(--brand); font-size: 30px; z-index: 1; }
+
+  /* demo */
+  .demo { display: grid; grid-template-columns: 1fr auto; gap: 5vw; align-items: center; }
+  .phone { position: relative; height: min(80vh, 860px); aspect-ratio: 780/1688; border-radius: 48px; padding: 12px; background: linear-gradient(145deg, #3a3a3a, #111); box-shadow: 0 60px 120px -40px rgba(132,245,196,.35), inset 0 0 0 2px rgba(255,255,255,.08); }
+  .phone .screen { width: 100%; height: 100%; border-radius: 38px; overflow: hidden; background: #1b1b1b; position: relative; }
+  .phone video, .phone iframe { width: 100%; height: 100%; object-fit: cover; border: 0; display: block; }
+  .phone .notch { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: 30%; height: 26px; background: #000; border-radius: 20px; z-index: 2; }
+  .ctrl { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { appearance: none; border: 0; cursor: pointer; border-radius: 999px; padding: 12px 20px; font: 700 clamp(13px, 1.05vw, 16px) var(--font); background: var(--brand); color: #0f0f0f; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+  .btn.ghost { background: rgba(255,255,255,.08); color: var(--ink); }
+  .flow { display: grid; gap: 10px; }
+  .flow li { list-style: none; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; }
+  .flow li b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); font-size: 15px; }
+
+  /* teorías */
+  .theory { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2vw; }
+  .theory .card { min-height: 26vh; }
+  .theory .who { font-size: clamp(11px, .9vw, 13px); color: var(--brand); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .theory .use { margin-top: auto; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,.12); color: var(--ink); font-size: clamp(13px, 1.05vw, 16px); }
+
+  /* payoff */
+  .payoff { display: grid; gap: 12px; }
+  .bar { display: grid; grid-template-columns: 120px 1fr 80px; align-items: center; gap: 14px; }
+  .bar .track { height: 18px; border-radius: 999px; background: rgba(255,255,255,.06); overflow: hidden; }
+  .bar .fill { height: 100%; border-radius: 999px; width: 0; transition: width 1.2s cubic-bezier(.2,.8,.2,1) .3s; }
+  .slide.on .bar .fill { width: var(--w); }
+
+  /* comité */
+  .jurors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2vw; }
+  .juror .vote { justify-self: start; }
+  .verdict-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+
+  /* verificación */
+  .verify { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .state { border-radius: 16px; padding: 16px; text-align: center; font-weight: 800; font-size: clamp(13px, 1.1vw, 17px); }
+  .hashline { font-family: ui-monospace, Menlo, monospace; font-size: clamp(11px, .95vw, 14px); color: var(--ink-3); word-break: break-all; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+  .hashline .ch { color: var(--bad); background: rgba(255,122,122,.12); }
+
+  /* tabla */
+  table { width: 100%; border-collapse: collapse; font-size: clamp(14px, 1.2vw, 19px); }
+  th, td { text-align: left; padding: 14px 12px; border-bottom: 1px solid rgba(255,255,255,.08); color: var(--ink-2); vertical-align: top; }
+  th { color: var(--ink-3); font-size: .8em; text-transform: uppercase; letter-spacing: .1em; }
+  td:first-child { color: var(--ink); font-weight: 700; }
+
+  /* cierre */
+  .end h1 { font-size: clamp(40px, 5.6vw, 92px); }
+  .team { display: flex; gap: 14px; flex-wrap: wrap; }
+  .team span { padding: 10px 16px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--ink); font-weight: 600; }
+
+  /* barra inferior */
+  .hud { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.06); z-index: 10; }
+  .hud i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand-2), var(--brand)); width: 0; transition: width .5s ease; }
+  .meta { position: fixed; right: 2.4vw; bottom: 2.2vh; z-index: 10; display: flex; gap: 14px; align-items: center; color: var(--ink-3); font-size: 13px; }
+  .meta button { background: rgba(255,255,255,.06); border: 0; color: var(--ink); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 16px; }
+  .brandmark { position: fixed; left: 2.4vw; top: 2.6vh; z-index: 10; font-weight: 800; letter-spacing: -.02em; display: flex; gap: 10px; align-items: center; font-size: 15px; }
+  .brandmark i { width: 22px; height: 22px; border-radius: 7px; background: var(--brand); display: inline-block; }
+  .brandmark span { color: var(--ink-3); font-weight: 600; }
+
+  @media (max-width: 900px) {
+    .cols-2, .demo { grid-template-columns: 1fr; } .theory, .steps, .verify { grid-template-columns: 1fr 1fr; } .stamp { display: none; } .cards { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="glow" id="glow"></div>
+<div class="grid"></div>
+<div class="brandmark"><i></i> Pasaporte Financiero <span>· para belo · Hackathon 30x</span></div>
+
+<main class="deck" id="deck">
+
+  <!-- 1 · Portada -->
+  <section class="slide cover" data-gx="78%" data-gy="30%">
+    <div class="kicker rise">Reto Plata sin fronteras</div>
+    <h1 class="rise"><span>Tu historial</span><span class="grad">cruza fronteras</span><span>contigo.</span></h1>
+    <p class="lead rise">Ahorra en belo, convierte esa constancia en tu primer crédito y llévate a cualquier banco de la región un extracto que nadie puede falsificar.</p>
+    <div class="flags rise" aria-label="Colombia, Perú, Venezuela, Argentina, Brasil, Chile">🇨🇴 🇵🇪 🇻🇪 🇦🇷 🇧🇷 🇨🇱</div>
+    <div class="stamp" aria-hidden="true">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div class="chip"></div><span class="pill">Auténtico ✓</span></div>
+      <div><div style="font-weight:800;font-size:clamp(16px,1.6vw,24px)">Pasaporte financiero</div><div class="tiny" style="color:#9fdcc2">@maria.lima · Listo para crédito · 76/100</div></div>
+      <div class="mrz">P&lt;PER&lt;BELO&lt;&lt;MARIA&lt;LIMA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;<br>SHA256:9f3c…a71e&lt;ED25519&lt;&lt;BOG&lt;LIM</div>
+    </div>
+  </section>
+
+  <!-- 2 · El problema -->
+  <section class="slide" data-gx="20%" data-gy="30%">
+    <div class="cols-2">
+      <div style="display:grid;gap:3vh">
+        <div class="kicker rise">El problema</div>
+        <h2 class="rise">Sin historial no hay crédito.<br><span class="mint">Sin crédito no hay historial.</span></h2>
+        <div class="persona rise">
+          <div class="avatar">M</div>
+          <div>
+            <div class="quote">"Pago arriendo, le mando plata a mi mamá en Lima cada mes… y el banco me dice que no existo."</div>
+            <div class="tiny" style="margin-top:8px">María, 31 años, peruana en Bogotá, independiente</div>
+          </div>
+        </div>
+        <p class="rise">Y cada vez que un migrante cruza una frontera, <b style="color:#fff">empieza de cero</b>. Su historial se queda atrás.</p>
+      </div>
+      <div class="loop rise" aria-hidden="true">
+        <svg viewBox="0 0 200 200"><defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#84f5c4"/></marker></defs>
+          <circle cx="100" cy="100" r="82" fill="none" stroke="rgba(132,245,196,.15)" stroke-width="10"/>
+          <path d="M100 18 A82 82 0 0 1 182 100" fill="none" stroke="#84f5c4" stroke-width="4" marker-end="url(#ar)"/>
+          <path d="M100 182 A82 82 0 0 1 18 100" fill="none" stroke="#ff7a7a" stroke-width="4" marker-end="url(#ar)"/>
+        </svg>
+        <div class="lbl a">Sin historial</div>
+        <div class="x">🔁</div>
+        <div class="lbl b">Sin crédito</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · Los números -->
+  <section class="slide" data-gx="60%" data-gy="80%">
+    <div class="kicker rise">Lo que está en juego</div>
+    <h2 class="rise">Millones viven <span class="mint">entre fronteras</span>, invisibles para el crédito.</h2>
+    <div class="cards rise" style="--n:3">
+      <div class="card"><div class="num" data-count="26" data-suffix=" %">0</div><h3>de los adultos en América Latina y el Caribe no tiene cuenta financiera</h3><div class="tiny">Banco Mundial, Global Findex 2021</div></div>
+      <div class="card hl"><div class="num" data-count="7.9" data-dec="1" data-suffix=" M">0</div><h3>de venezolanos viven fuera de su país, la mayoría en la región</h3><div class="tiny">R4V, plataforma interagencial, 2024</div></div>
+      <div class="card"><div class="num" data-prefix="US$" data-count="161">0</div><h3>mil millones en remesas recibió América Latina y el Caribe en 2024. Ningún banco las cuenta como historial</h3><div class="tiny">BID, 2025</div></div>
+    </div>
+    <p class="rise">Y cuando alguien sí tiene pruebas, son <b style="color:#fff">PDF y pantallazos que cualquiera puede editar</b>. El banco no confía, y la persona queda por fuera.</p>
+  </section>
+
+  <!-- 4 · La solución -->
+  <section class="slide" data-gx="85%" data-gy="60%">
+    <div class="kicker rise">La solución · dentro de belo</div>
+    <h2 class="rise">Un <span class="grad">pasaporte financiero</span> que se gana ahorrando<br>y se verifica en segundos.</h2>
+    <div class="steps rise">
+      <div class="step"><div class="dot">🐷</div><h3>Ahorra con meta</h3><p>Alcancías que ya existen en belo, ahora con rendimiento en pesos o dólares digitales. Cada aporte a tiempo suma.</p></div>
+      <div class="step"><div class="dot">🧱</div><h3>Crédito constructor</h3><p>Con 8 aportes a tiempo pide su primer crédito. El monto queda bloqueado a su nombre: <b style="color:#fff">belo no arriesga plata</b>.</p></div>
+      <div class="step"><div class="dot">🪪</div><h3>Pasaporte verificable</h3><p>Puntaje con fórmula pública, firmado por belo. Ella elige qué compartir, con qué banco y por cuánto tiempo.</p></div>
+      <div class="step"><div class="dot">🌱</div><h3>Crecer</h3><p>Natillera entre países, rachas y un agente que busca la mejor tasa. Para que el ahorro no se abandone.</p></div>
+    </div>
+  </section>
+
+  <!-- 5 · Demo -->
+  <section class="slide" data-gx="70%" data-gy="40%">
+    <div class="demo">
+      <div style="display:grid;gap:3vh">
+        <div class="kicker rise">Demo · la app por dentro</div>
+        <h2 class="rise">Así lo vive María.</h2>
+        <ul class="flow rise">
+          <li><b>1</b><p>Crea la alcancía "Portátil" en pesos digitales</p></li>
+          <li><b>2</b><p>8 aportes a tiempo → se habilita su crédito</p></li>
+          <li><b>3</b><p>Paga sus cuotas → puntaje 76, <span class="mint">Listo para crédito</span></p></li>
+          <li><b>4</b><p>El comité de IA revisa su historial, a ciegas</p></li>
+          <li><b>5</b><p>Comparte con un banco → <span class="mint">Auténtico</span> · si editan un número → <span style="color:var(--bad)">Alterado</span></p></li>
+        </ul>
+        <div class="ctrl rise">
+          <button class="btn" id="play">▶ Reproducir demo</button>
+          <button class="btn ghost" id="live">Abrir app en vivo ↗</button>
+        </div>
+        <div class="tiny rise">Prototipo con datos simulados. Voz generada con ElevenLabs.</div>
+      </div>
+      <div class="phone rise">
+        <div class="screen"><video id="vid" src="demo.mp4" playsinline preload="auto" poster=""></video></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · Las teorías -->
+  <section class="slide" data-gx="30%" data-gy="20%">
+    <div class="kicker rise">Diseñado con teoría, no con intuición</div>
+    <h2 class="rise">Cada pieza responde a una <span class="mint">idea probada</span>.</h2>
+    <div class="theory rise">
+      <div class="card"><div class="who">Spence · 1973</div><h3>Señalización</h3><p>Una señal vale si es costosa de fingir.</p><div class="use">Constancia de meses, firmada por belo. Un pantallazo no cuesta nada; esto sí.</div></div>
+      <div class="card"><div class="who">Stiglitz y Weiss · 1981</div><h3>Racionamiento de crédito</h3><p>Sin información, el banco no presta aunque la persona pague.</p><div class="use">El extracto rompe la asimetría de información con datos verificables.</div></div>
+      <div class="card"><div class="who">Kahneman y Tversky · 1979</div><h3>Aversión a la pérdida</h3><p>Perder duele más que ganar.</p><div class="use">Rachas que se pierden si fallas, y retirar antes te cuesta tu rendimiento.</div></div>
+      <div class="card"><div class="who">Thaler y Benartzi · 2004</div><h3>Compromiso previo</h3><p>Decidir hoy por tu yo del futuro.</p><div class="use">Aportes programados y crédito constructor: el ahorro se vuelve automático.</div></div>
+      <div class="card hl"><div class="who">Teoría de juegos</div><h3>Estrategia dominante</h3><p>El mejor movimiento, sin importar lo que hagan los demás.</p><div class="use">Seguir ≥ pausar ≥ retirar, siempre. La app lo muestra con cifras.</div></div>
+      <div class="card"><div class="who">ROSCAs · Ostrom</div><h3>Capital social</h3><p>Las natilleras funcionan por presión social positiva.</p><div class="use">Natillera digital entre 4 países: si todos cumplen, todos ganan tasa extra.</div></div>
+      <div class="card"><div class="who">Schelling · Kleros</div><h3>Jurados a ciegas</h3><p>Votos independientes convergen en la respuesta honesta.</p><div class="use">Comité de 3 jurados de IA. Opina con razones; nunca decide.</div></div>
+      <div class="card"><div class="who">Criptografía</div><h3>Compromiso y revelación</h3><p>Publicar la huella antes y revelar después.</p><div class="use">Sorteos verificables por cualquiera. Nadie puede elegir al ganador.</div></div>
+    </div>
+  </section>
+
+  <!-- 7 · Teoría de juegos en cifras -->
+  <section class="slide" data-gx="80%" data-gy="80%">
+    <div class="cols-2">
+      <div style="display:grid;gap:3vh">
+        <div class="kicker rise">Crecer · teoría de juegos aplicada</div>
+        <h2 class="rise">Seguir ahorrando <span class="mint">siempre paga más</span>.</h2>
+        <p class="lead rise">Rachas con tasa mejor, natillera con bono de grupo y un pozo de constancia: quien se va antes recupera su capital, pero su rendimiento premia a quien sigue. <b style="color:#fff">belo no pone plata.</b></p>
+        <div class="row rise"><span class="pill">🥉 4 aportes +0,25 %</span><span class="pill">🥈 8 aportes +0,5 %</span><span class="pill">🥇 12 aportes +1 %</span></div>
+      </div>
+      <div class="card rise" style="gap:18px">
+        <h3>Lo que gana Jairo en la fecha de su meta</h3>
+        <div class="payoff">
+          <div class="bar"><span>Seguir</span><div class="track"><div class="fill" style="--w:100%;background:var(--brand)"></div></div><b class="mint">Mejor</b></div>
+          <div class="bar"><span>Pausar</span><div class="track"><div class="fill" style="--w:58%;background:var(--warn)"></div></div><b style="color:var(--warn)">Menos</b></div>
+          <div class="bar"><span>Retirar</span><div class="track"><div class="fill" style="--w:22%;background:var(--bad)"></div></div><b style="color:var(--bad)">Pierde</b></div>
+        </div>
+        <div class="tiny">Ilustrativo. En la app, "Qué te conviene" calcula estos pagos con rendimiento, racha, premio esperado y bono de grupo.</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><span class="pill gray">🇻🇪 Mamá y hermano</span><span class="pill gray">🇨🇴 Bogotá</span><span class="pill gray">🇦🇷 Buenos Aires</span><span class="pill gray">🇧🇷 São Paulo</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · IA con intención -->
+  <section class="slide" data-gx="20%" data-gy="70%">
+    <div class="kicker rise">IA con intención</div>
+    <h2 class="rise">Las reglas deciden. <span class="mint">La IA explica, revisa y opina.</span></h2>
+    <div class="jurors rise">
+      <div class="card juror"><span class="pill vote">A favor</span><h3>⚖️ Jurado de constancia</h3><p>"Recibió ingresos en 6 meses y cumplió 16 de 16 aportes a tiempo."</p></div>
+      <div class="card juror"><span class="pill warn vote">Con reservas</span><h3>🕵️ Jurado de fraude</h3><p>"Hay 1 ingreso que salió de vuelta a la misma persona en pocos días."</p></div>
+      <div class="card juror hl"><span class="pill vote">A favor</span><h3>🌎 Jurado de contexto migrante</h3><p>"Envió plata a su familia en Perú 6 meses. Una fórmula tradicional no lo ve."</p></div>
+    </div>
+    <div class="verdict-row rise">
+      <span class="pill" style="font-size:clamp(13px,1.2vw,18px);padding:10px 16px">Veredicto: a favor · 2 de 3</span>
+      <p>Votan a ciegas, cada razón se valida contra los datos (la IA no puede inventar cifras), y la opinión viaja <b style="color:#fff">firmada</b> en el extracto. Si alguien apela un movimiento, el comité propone y la persona confirma.</p>
+    </div>
+    <div class="row rise" style="flex-wrap:wrap"><span class="pill gray">Clasifica movimientos dudosos</span><span class="pill gray">Explica el puntaje</span><span class="pill gray">Coach de ahorro</span><span class="pill gray">Resumen al banco en ES/PT</span><span class="pill gray">Agente de tasas: propone, la persona confirma</span></div>
+  </section>
+
+  <!-- 9 · Confianza técnica -->
+  <section class="slide" data-gx="75%" data-gy="25%">
+    <div class="kicker rise">Por qué un banco puede confiar</div>
+    <h2 class="rise">Si alguien cambia <span style="color:var(--bad)">un solo número</span>, se nota.</h2>
+    <div class="hashline rise" id="hash">huella SHA-256 · <span id="h1">9f3c2be04d7a61c88e05f1b4a2d97c30e6f8b15a4c0d93e7b2a6f4018c5de71e</span></div>
+    <div class="verify rise">
+      <div class="state" style="background:#173329;color:var(--brand)">✓ Auténtico</div>
+      <div class="state" style="background:#3d1c1c;color:var(--bad)">✕ Alterado</div>
+      <div class="state" style="background:#333;color:var(--ink-2)">⏱ Vencido</div>
+      <div class="state" style="background:#333;color:var(--ink-2)">⦸ Revocado</div>
+      <div class="state" style="background:#3d1c1c;color:var(--bad)">? No registrado</div>
+    </div>
+    <div class="cards rise" style="--n:3">
+      <div class="card"><div class="ic">✍️</div><h3>Firma Ed25519 de belo</h3><p>Llave solo en el servidor; en producción, KMS.</p></div>
+      <div class="card"><div class="ic">🔗</div><h3>Huella en registro público</h3><p>Solo hashes con sal y fechas. Ningún dato personal sale de belo.</p></div>
+      <div class="card"><div class="ic">🙋</div><h3>Consentimiento y revocación</h3><p>Ella elige datos, banco y vigencia (1 a 90 días), y revoca cuando quiera.</p></div>
+    </div>
+  </section>
+
+  <!-- 10 · Negocio y viabilidad -->
+  <section class="slide" data-gx="40%" data-gy="85%">
+    <div class="kicker rise">Para belo</div>
+    <h2 class="rise">Se monta sobre lo que belo <span class="mint">ya tiene</span>.</h2>
+    <table class="rise">
+      <thead><tr><th>Vía</th><th>Cómo gana belo</th><th>Cuándo</th></tr></thead>
+      <tbody>
+        <tr><td>Retención y saldo</td><td>Las alcancías dejan saldo en belo y suben el uso de dólares digitales. Quien construye su historial ahí, no se va.</td><td>Desde el día 1</td></tr>
+        <tr><td>Tarifa del microcrédito</td><td>Tarifa baja con riesgo casi nulo: el monto queda bloqueado.</td><td>Solo o con un aliado con licencia</td></tr>
+        <tr><td>Verificación para bancos</td><td>El banco paga por verificar o consultar por API, siempre con consentimiento.</td><td>Con bancos aliados</td></tr>
+      </tbody>
+    </table>
+    <div class="cards rise" style="--n:4">
+      <div class="card"><div class="num" style="font-size:clamp(28px,3vw,48px)">1</div><p>Un adaptador, <b style="color:#fff">BeloPort</b>, conecta la API real. El resto no cambia.</p></div>
+      <div class="card"><div class="num" style="font-size:clamp(28px,3vw,48px)">43</div><p>pruebas automáticas recorren el flujo completo.</p></div>
+      <div class="card"><div class="num" style="font-size:clamp(28px,3vw,48px)">0</div><p>pesos paga la persona por su extracto.</p></div>
+      <div class="card"><div class="num" style="font-size:clamp(28px,3vw,48px)">☁️</div><p>Desplegado en Cloud Run, con deploy automático.</p></div>
+    </div>
+  </section>
+
+  <!-- 11 · Hoja de ruta -->
+  <section class="slide" data-gx="15%" data-gy="20%">
+    <div class="kicker rise">Hoja de ruta</div>
+    <h2 class="rise">De un QR a las centrales de riesgo de la región.</h2>
+    <div class="steps rise" style="grid-template-columns:repeat(3,1fr)">
+      <div class="step"><div class="dot">📱</div><h3>Hoy · extracto con QR</h3><p>Cualquier banco verifica sin integrarse. Piloto con usuarios de belo en Colombia.</p></div>
+      <div class="step"><div class="dot">🔌</div><h3>Después · finanzas abiertas</h3><p>El banco consulta por API con permiso de la persona.</p></div>
+      <div class="step"><div class="dot">🏛️</div><h3>Al final · centrales de riesgo</h3><p>belo reporta el historial en cada país. El migrante ya no empieza de cero.</p></div>
+    </div>
+    <p class="rise">Siguiente fase: <b style="color:#fff">crédito con garantía en dólares digitales</b>.</p>
+  </section>
+
+  <!-- 12 · Cierre -->
+  <section class="slide end" data-gx="50%" data-gy="40%">
+    <div class="kicker rise">Pasaporte Financiero</div>
+    <h1 class="rise">Su historial es suyo,<br><span class="grad">y cruza fronteras con ella.</span></h1>
+    <p class="lead rise">Ahorro que se vuelve crédito. Crédito que se vuelve historial. Historial que cualquier banco puede verificar.</p>
+    <div class="team rise"><span>Jairo</span><span>Emanuel</span><span>Santiago</span><span class="mint" style="background:var(--brand-soft)">github.com/jairoamayac/pagos-30x</span></div>
+  </section>
+</main>
+
+<div class="hud"><i id="prog"></i></div>
+<div class="meta"><span id="count">1 / 12</span><button id="prev" aria-label="Anterior">←</button><button id="next" aria-label="Siguiente">→</button><button id="fs" aria-label="Pantalla completa">⛶</button></div>
+
+<script>
+  const LIVE_URL = "https://pasaporte-belo-546291204818.us-east1.run.app";
+  const slides = [...document.querySelectorAll(".slide")];
+  const glow = document.getElementById("glow");
+  let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+
+  const countUp = (el) => {
+    const end = parseFloat(el.dataset.count), dec = +(el.dataset.dec || 0), pre = el.dataset.prefix || "", suf = el.dataset.suffix || "";
+    const t0 = performance.now();
+    const tick = (t) => { const k = Math.min(1, (t - t0) / 1400), v = end * (1 - Math.pow(1 - k, 3));
+      el.textContent = pre + v.toLocaleString("es-CO", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf; if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  };
+
+  let hashTimer;
+  const tamper = () => {
+    const h = document.getElementById("h1"); const orig = "9f3c2be04d7a61c88e05f1b4a2d97c30e6f8b15a4c0d93e7b2a6f4018c5de71e";
+    clearInterval(hashTimer); h.textContent = orig; let on = false;
+    hashTimer = setInterval(() => {
+      on = !on;
+      h.innerHTML = on ? orig.split("").map((c) => Math.random() < .5 ? `<span class="ch">${"0123456789abcdef"[Math.random()*16|0]}</span>` : c).join("") : orig;
+    }, 1600);
+  };
+
+  const show = (n) => {
+    i = (n + slides.length) % slides.length;
+    slides.forEach((s, k) => s.classList.toggle("on", k === i));
+    const s = slides[i];
+    glow.style.setProperty("--gx", s.dataset.gx || "80%"); glow.style.setProperty("--gy", s.dataset.gy || "20%");
+    document.getElementById("prog").style.width = ((i + 1) / slides.length * 100) + "%";
+    document.getElementById("count").textContent = `${i + 1} / ${slides.length}`;
+    history.replaceState(null, "", "#" + (i + 1));
+    s.querySelectorAll("[data-count]").forEach(countUp);
+    if (s.querySelector("#hash")) tamper(); else clearInterval(hashTimer);
+    const v = document.getElementById("vid"); if (!s.contains(v)) v.pause();
+  };
+
+  document.addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " "].includes(e.key) && e.target.tagName !== "BUTTON") { e.preventDefault(); show(i + 1); }
+    if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key === "f") document.documentElement.requestFullscreen?.();
+    if (e.key === "Home") show(0); if (e.key === "End") show(slides.length - 1);
+  });
+  document.getElementById("next").onclick = () => show(i + 1);
+  document.getElementById("prev").onclick = () => show(i - 1);
+  document.getElementById("fs").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  let tx = 0; addEventListener("touchstart", (e) => tx = e.touches[0].clientX); addEventListener("touchend", (e) => { const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) show(i + (d < 0 ? 1 : -1)); });
+
+  const vid = document.getElementById("vid"), play = document.getElementById("play");
+  play.onclick = () => { vid.paused ? vid.play() : vid.pause(); };
+  vid.onplay = () => play.textContent = "❚❚ Pausar"; vid.onpause = () => play.textContent = "▶ Reproducir demo"; vid.onended = () => { play.textContent = "↺ Ver de nuevo"; vid.currentTime = 0; };
+  document.getElementById("live").onclick = () => window.open(LIVE_URL, "_blank", "noopener");
+
+  show(i);
+</script>
+</body>
+</html>
