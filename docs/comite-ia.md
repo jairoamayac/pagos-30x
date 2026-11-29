@@ -123,11 +123,11 @@ npm run dev            # http://localhost:3000/comite y /apelar
 npm run demo:offline   # sin Next.js, puerto 3100
 ```
 
-Sin `ANTHROPIC_API_KEY` votan las reglas de respaldo (cada tarjeta dice "Votó la regla de respaldo"). **Para la demo en vivo conviene poner la llave en Cloud Run**, para que se vea "Votó la IA".
+Sin llave de IA (`GEMINI_API_KEY` o `ANTHROPIC_API_KEY`) votan las reglas de respaldo (cada tarjeta dice "Votó la regla de respaldo"). **Para la demo en vivo conviene poner la llave en Cloud Run**, para que se vea "Votó la IA".
 
 ## Pendientes para integrar
 
-- [ ] Poner `ANTHROPIC_API_KEY` en Secret Manager y probar los prompts con el modelo real (revisar que las razones no se vayan a plantilla por `numbersAreAllowed`).
+- [ ] Poner la llave de IA (`gemini-api-key` o `anthropic-api-key`) en Secret Manager y probar los prompts con el modelo real (revisar que las razones no se vayan a plantilla por `numbersAreAllowed`).
 - [ ] Evidencia como archivo (foto o PDF) en vez de texto; el jurado de criterio podría leerla con visión. Hoy es texto para no manejar archivos.
 - [ ] Guardar `appeals` y `overrides` en base de datos (hoy viven en memoria, como el resto del estado de la demo).
 - [ ] Si se quiere, anclar también la huella de cada opinión del comité (como en Kept, donde el veredicto queda en cadena).

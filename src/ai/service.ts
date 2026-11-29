@@ -4,6 +4,7 @@ import type { ContributionSuggestion } from "../domain/goals";
 import type { Statement } from "../attestation/statement";
 import { formatMoney } from "../domain/util";
 import { LEVEL_LABEL } from "../domain/passport";
+import { nudgeNumbers, type Nudge } from "../domain/coach";
 import { classifyByRules, type Classification } from "./rules";
 import type { LlmClient } from "./llm";
 import { numbersAreAllowed } from "./guards";
@@ -121,6 +122,21 @@ export class AiService {
         `tono profesional y neutro. No recomiendes aprobar ni rechazar. Usa SOLO las cifras de los datos. Devuelve {"text": "..."}.\n<datos>${fallback}</datos>`,
       fallback,
       allowed,
+    );
+  }
+
+  /**
+   * Mensaje del coach. Las reglas (domain/coach.ts) ya decidieron QUÉ decir y con qué cifras;
+   * la IA solo lo redacta. Si inventa una cifra o algo falla, queda el texto de la regla.
+   */
+  async coachMessage(n: Nudge): Promise<{ text: string; meta: AiMeta }> {
+    return this.textOrFallback(
+      "coach-v1",
+      `Reescribe este mensaje de motivación para una app de ahorro en máximo 2 frases, en español neutro, cálido y directo, tratando a la persona de "tú". ` +
+        `No prometas ganancias, no cambies la decisión que propone, no uses términos técnicos y usa SOLO las cifras y fechas de los datos. Devuelve {"text": "..."}.\n` +
+        `<datos>${JSON.stringify({ tipo: n.kind, titulo: n.title, mensaje: n.text, cifras: n.facts })}</datos>`,
+      n.text,
+      nudgeNumbers(n),
     );
   }
 

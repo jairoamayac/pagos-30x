@@ -12,4 +12,8 @@ export interface BeloPort {
   getBalance(userId: string, asOf: string): Promise<Money>;
   /** Mueve plata del saldo a un "apartado" de meta dentro de Belo. */
   moveToPocket(userId: string, pocketId: string, amount: Money, date: string): Promise<{ txId: string }>;
+  /** Devuelve plata de un apartado al saldo (retiro de una alcancía). */
+  moveFromPocket(userId: string, pocketId: string, amount: Money, date: string): Promise<{ txId: string }>;
+  /** Solo adaptadores de demostración: vuelve a los datos iniciales. */
+  resetDemo?(): void;
 }

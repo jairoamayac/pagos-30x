@@ -100,6 +100,7 @@ export default function CreditScreen() {
       {confirm === "request" && (
         <ConfirmSheet
           title="Confirma tu crédito constructor"
+          lead={{ label: "Vas a pedir", amount: cop(amount) }}
           rows={[["Monto", cop(amount)], ["Cuotas", `${n} de ${cop(total / n)}`], ["Tarifa", cop(fee)], ["Total a pagar", cop(total)], ["Recibes al final", cop(amount)]]}
           note="El monto queda guardado a tu nombre hasta que termines de pagar. Prototipo con datos simulados."
           confirmLabel="Confirmar crédito"
@@ -110,6 +111,7 @@ export default function CreditScreen() {
       {confirm === "pay" && credit?.next && (
         <ConfirmSheet
           title="Pagar cuota"
+          lead={{ label: "Vas a pagar", amount: formatMoney(credit.next.amount) }}
           rows={[["Cuota", formatMoney(credit.next.amount)], ["Vence", fmtDate(credit.next.dueDate)], ["Desde", "Saldo belo"]]}
           confirmLabel="Pagar ahora"
           onCancel={() => setConfirm(undefined)}

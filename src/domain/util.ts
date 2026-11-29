@@ -13,6 +13,10 @@ export const daysBetween = (a: string, b: string): number =>
 
 export const monthKey = (iso: string): string => iso.slice(0, 7);
 
+/** Fecha corta para textos: "12 dic". */
+export const fmtShortDate = (iso: string): string =>
+  new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso.slice(0, 10) + "T12:00:00Z")).replace(".", "");
+
 /** Tasas de demostración (unidades de moneda por 1 USD). No son tasas reales. */
 export const DEMO_FX_PER_USD: Record<Currency, number> = {
   USD: 1,

@@ -4,6 +4,10 @@
 
 La persona sin historial ahorra en una alcancía que genera rendimiento (en pesos o dólares digitales), convierte ese ahorro en su primer microcrédito y se lleva a cualquier banco de la región un **extracto verificable firmado por belo** con sus pagos, ingresos y ahorro. El banco lo verifica en segundos; si alguien cambia un número, la verificación dice **Alterado**.
 
+Para que la persona **mantenga su plata** en belo, la pestaña **Crecer** suma un agente de rendimiento que compara opciones en varias redes con tasas públicas reales y propone la mejor (la persona confirma cada cambio), más cuatro mecanismos de teoría de juegos: rachas con tasa mejor, pozo de constancia, ahorro con premios y natillera digital. belo no pone plata en ninguno.
+
+Documentación técnica y de negocio (5 páginas): [`docs/DOCUMENTACION.md`](docs/DOCUMENTACION.md).
+
 ## Correrlo
 
 ```bash
@@ -14,7 +18,7 @@ npm run dev             # http://localhost:3000
 npm test                # pruebas del núcleo
 ```
 
-Sin `ANTHROPIC_API_KEY` la app funciona igual: usa reglas y plantillas. Con la llave, la IA clasifica movimientos dudosos y redacta las explicaciones.
+Sin llave de IA la app funciona igual: usa reglas y plantillas. Con `GEMINI_API_KEY` (plan gratis de Google AI Studio, en un proyecto sin facturación) o `ANTHROPIC_API_KEY`, la IA clasifica movimientos dudosos y redacta las explicaciones. `AI_PROVIDER` elige el proveedor; si no se define, se usa el primero con llave (Gemini, luego Claude).
 
 ## Guion de la demo (3 minutos)
 
@@ -27,6 +31,22 @@ Sin `ANTHROPIC_API_KEY` la app funciona igual: usa reglas y plantillas. Con la l
 7. **Compartir**: elegir qué datos, a qué banco y por cuánto tiempo, y autorizar. Sale el QR.
 8. **Abrir como lo ve el banco**: **Auténtico**. Luego "Simular que alguien edita un número": **Alterado**.
 9. **Mis permisos**: revocar, y el banco ve **Revocado**.
+10. **Cierre con Jairo** (opcional): en Inicio, selector **Jairo** (venezolano en Bogotá). **Crecer** muestra su coach, su racha, la "Natillera de diciembre" con 6 personas en 4 países, el sorteo y el pozo.
+11. **Fondo en dólares**: el agente propone pasar de Tron a Aave en Arbitrum (+2,15 puntos al año) dentro de los límites aprobados. "Qué te conviene" muestra que seguir aportando gana a pausar o retirar. Revisar y confirmar.
+12. **+4 sem**: la natillera se cumple, llega el bono del grupo y aparece el sorteo con su verificación.
+
+## Crecer: agente de rendimiento y teoría de juegos
+
+| Pieza | Qué hace | Dónde |
+|---|---|---|
+| Catálogo de opciones | Pesos digitales en belo (14,24 %), dólares digitales en Base, Arbitrum, Polygon, Stellar y Tron (tasas de DeFiLlama al 29 nov 2026, con enlace a la fuente), y moneda local para AR, BR, CL y PE | `src/domain/venues.ts` |
+| Agente de rendimiento | Compara opciones de la misma moneda, descuenta el costo estimado del cambio y propone la de mayor ganancia neta hasta la fecha de la meta. Solo dentro del mandato que la persona aprueba (riesgo, mejora mínima, cambios en 90 días). Cada cambio se confirma | `src/domain/agent.ts` |
+| Qué te conviene | Pagos de seguir, pausar o retirar en la fecha de la meta. Seguir siempre es la mejor respuesta | `src/domain/incentives.ts` |
+| Rachas | 4, 8 y 12 aportes seguidos a tiempo suben la tasa en 0,25 %, 0,5 % y 1 % | `src/domain/incentives.ts` |
+| Pozo de constancia | Quien retira antes recupera su capital; su rendimiento financia bonos de racha (60 %) y el sorteo (40 %) | `src/domain/incentives.ts` |
+| Ahorro con premios | Con consentimiento. Sorteo con compromiso y revelación, verificable por cualquiera. En producción requiere autorización del regulador de juegos (Coljuegos en Colombia) | `src/domain/draw.ts` |
+| Natillera digital | Grupo con meta y fecha; si todos cumplen el mes, el grupo gana +1 % anual extra | `src/domain/natillera.ts` |
+| Coach | Las reglas deciden qué decir y con qué cifras; la IA lo redacta y se valida que no invente números | `src/domain/coach.ts`, `src/ai/service.ts` |
 
 ## Comité de IA (rama `comite-ia`)
 
@@ -47,6 +67,8 @@ contracts/              PassportAnchor.sol: solo hashes y fechas
 tests/                  Pruebas del flujo completo
 dev-harness/            Servidor de pruebas sin Next.js (lo usamos para revisar las pantallas)
 ```
+
+En `src/domain` también viven `venues.ts`, `incentives.ts`, `agent.ts`, `natillera.ts`, `coach.ts` y `draw.ts` (este último usa `node:crypto` y solo corre en el servidor).
 
 Patrones usados: puertos y adaptadores, Strategy (fórmula versionada), máquinas de estado (meta, crédito, extracto), snapshot inmutable, builder de divulgación selectiva y capa anticorrupción para la salida de la IA.
 
@@ -81,7 +103,8 @@ Demo en línea: https://pasaporte-belo-546291204818.us-east1.run.app
 ## Pendientes conocidos
 
 - [ ] `EvmAnchor` está probado contra una red local (anvil); falta desplegar `contracts/PassportAnchor.sol` en Base Sepolia.
-- [ ] Las tasas de rendimiento son de demostración (`src/domain/yield.ts`): COLt con la tasa que mostraba la app de belo el 28 nov 2026, USDC con un supuesto.
+- [ ] Las tasas son una foto: COLt con la tasa que mostraba la app de belo el 28 nov 2026 y las de dólares digitales de DeFiLlama al 29 nov 2026 (`src/domain/venues.ts`). Las de moneda local en belo son supuestos de demostración. El cambio entre redes es simulado.
+- [ ] El sorteo es de demostración: en producción necesita autorización del regulador de juegos de cada país.
 - [ ] El estado de la demo vive en memoria: se reinicia al redeployar. Para algo persistente, Postgres (Supabase).
-- [ ] La sesión es fija (María). En producción, la sesión de belo.
+- [ ] La sesión es de demostración (María o Jairo, con una cookie). En producción, la sesión de belo.
 - [ ] Las tasas de cambio son de demostración (`src/domain/util.ts`).
