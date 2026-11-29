@@ -139,8 +139,8 @@ const MoreSheet = ({ onClose, run, busy, today }: { onClose: () => void; run: (f
       <div className="section-label">Modo demo · hoy es {today ? fmtDate(today) : ""}</div>
       <div className="tiny">Prototipo con datos simulados. Adelanta el tiempo para ver cómo se cumplen los aportes.</div>
       <div className="row" style={{ gap: 8 }}>
-        <button className="btn secondary small" style={{ flex: 1 }} disabled={busy} onClick={() => run(() => api.advance(7))}>Pasar 1 semana</button>
-        <button className="btn secondary small" style={{ flex: 1 }} disabled={busy} onClick={() => run(() => api.advance(28))}>Pasar 4 semanas</button>
+        <button className="btn secondary small" style={{ flex: 1 }} disabled={busy} onClick={() => run(() => api.advance(7))}>+1 semana</button>
+        <button className="btn secondary small" style={{ flex: 1 }} disabled={busy} onClick={() => run(() => api.advance(28))}>+4 semanas</button>
         <button className="btn secondary small" style={{ flex: 1 }} disabled={busy} onClick={() => run(async () => { await api.reset(); window.location.assign("/"); })}>Reiniciar</button>
       </div>
       <button className="btn secondary" onClick={onClose}>Cerrar</button>

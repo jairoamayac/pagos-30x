@@ -4,6 +4,13 @@ import { formatMoney } from "../../domain/util";
 import { useEffect, useRef, useState } from "react";
 import { AppShell, ErrorBox, fmtDate, Icon, Journey, Loading, NEW_FEATURES, ProfileSwitch, ProgressBar, ScoreRing, soon, useDashboard } from "../components";
 
+/** Tasas de referencia simuladas (DEMO_FX_PER_USD), con el diferencial de compra y venta que muestra belo. */
+const RATES = [
+  { flag: "💵", label: "USD₮", sell: "3.960", buy: "4.040" },
+  { flag: "💲", label: "USDC", sell: "3.962", buy: "4.038" },
+  { flag: "🇦🇷", label: "ARGt", sell: "3,96", buy: "4,04" },
+];
+
 const BANNERS = [
   { emoji: "🪪", title: "Nuevo: tu Pasaporte financiero", text: "Tu historial en belo, verificable por cualquier banco.", href: "/historial" },
   { emoji: "🧱", title: "Tu ahorro se vuelve crédito", text: "Con 8 aportes a tiempo pides tu primer crédito.", href: "/credito" },
@@ -114,74 +121,62 @@ export default function HomeScreen() {
             <a className="btn small" href="/compartir" style={{ flex: 1 }}><Icon.share /> Compartir</a>
           </div>
         </section>
+        <div className="group">
+          <a className="group-row" href={step.href}>
+            <span className="icon-circle brand" aria-hidden="true"><Icon.spark /></span>
+            <span className="grow"><strong>{step.title}</strong><span className="tiny">{step.text}</span></span>
+            <span className="chev" aria-label={step.cta} />
+          </a>
+        </div>
 
-        <section className="card stack">
-          <Journey
-            steps={[
-              { label: "Ahorra", done: data.goals.length > 0, href: "/metas/nueva" },
-              { label: "8 aportes", done: el.onTime >= data.creditRules.minOnTimeContributions || !!data.credit, href: "/" },
-              { label: "Crédito", done: data.credit?.status === "pagada", href: "/credito" },
-              { label: "Comparte", done: data.attestations.length > 0, href: "/compartir" },
-            ]}
-          />
-        </section>
-
-        <section className="card">
-          <div className="tiny">Próximo paso</div>
-          <h2 style={{ marginTop: 4 }}>{step.title}</h2>
-          <p className="muted" style={{ margin: "0 0 12px" }}>{step.text}</p>
-          <a className="btn" href={step.href}>{step.cta}</a>
-        </section>
-
-        <section className="card">
-          <div className="row">
-            <h2>Mis alcancías</h2>
-            <a className="btn ghost small" href="/metas/nueva">+ Nueva</a>
-          </div>
-          {listed.length === 0 ? (
-            <p className="muted">Aún no tienes alcancías. Ahorrar para algo concreto es la forma más fácil de empezar tu historial, y tu ahorro genera rendimiento.</p>
-          ) : (
-            <div className="list">
-              {listed.map((g) => (
-                <a key={g.id} href={`/metas/${g.id}`} className="stack" style={{ gap: 8 }}>
-                  <div className="row">
-                    <strong>{g.name}</strong>
-                    {g.status === "cumplida" ? <span className="badge good">Cumplida</span> : g.status === "pausada" ? <span className="badge neutral">Pausada</span> : g.lockedByCreditId ? <span className="badge">Crédito</span> : null}
-                  </div>
-                  <ProgressBar value={g.progress} label={`Progreso de ${g.name}`} />
-                  <div className="row tiny">
-                    <span>
-                      {formatMoney(g.savings ? g.savings.value : g.saved)} de {formatMoney(g.target)}
-                      {g.savings && g.savings.earned.amount > 0 && <span className="gain nowrap"> · +{formatMoney(g.savings.earned)}</span>}
-                    </span>
-                    {g.nextDate && <span className="nowrap">Próximo {fmtDate(g.nextDate)}</span>}
-                  </div>
+        {listed.length > 0 && (
+          <>
+            <div className="sec-head"><h2>Mis alcancías</h2><a className="see-more chev" href="/mi-plata">Ver todas</a></div>
+            <div className="group">
+              {listed.slice(0, 3).map((g) => (
+                <a key={g.id} className="group-row" href={`/metas/${g.id}`}>
+                  <span className="icon-circle" aria-hidden="true">🐷</span>
+                  <span className="grow">
+                    <span className="row"><strong>{g.name}</strong>{g.status === "cumplida" ? <span className="badge good">Cumplida</span> : g.status === "pausada" ? <span className="badge neutral">Pausada</span> : g.lockedByCreditId ? <span className="badge">Crédito</span> : null}</span>
+                    <ProgressBar value={g.progress} label={`Progreso de ${g.name}`} />
+                    <span className="tiny">{formatMoney(g.savings ? g.savings.value : g.saved)} de {formatMoney(g.target)}{g.nextDate ? ` · próximo ${fmtDate(g.nextDate)}` : ""}</span>
+                  </span>
                 </a>
               ))}
             </div>
-          )}
-        </section>
+          </>
+        )}
 
-        <section className="card stack" aria-label="Crecer">
-          <div className="row">
-            <h2 className="row" style={{ gap: 6, justifyContent: "flex-start" }}><Icon.grow /> Haz crecer tu ahorro</h2>
-            {best > 0 && <span className="badge good"><Icon.flame /> Racha de {best}</span>}
-          </div>
-          <p className="muted" style={{ margin: 0 }}>Tasa extra por constancia, ahorro con premios y natillera con tus amigos. Tu agente busca la mejor tasa y tú decides.</p>
-          <a className="btn secondary" href="/crecer">Ir a Crecer</a>
-        </section>
+        <div className="sec-head"><h2>Tasas de cambio</h2><span className="tiny">Simuladas</span></div>
+        <div className="rates" aria-label="Tasas de cambio de referencia, simuladas">
+          {RATES.map((r) => (
+            <div key={r.label} className="rate-card">
+              <strong><span aria-hidden="true">{r.flag}</span> {r.label}</strong>
+              <div className="cols">
+                <span><span className="tiny">Vendes a</span><div className="val">{r.sell}<small>COLt</small></div></span>
+                <span><span className="tiny">Compras a</span><div className="val">{r.buy}<small>COLt</small></div></span>
+              </div>
+            </div>
+          ))}
+        </div>
 
-        <section className="row" style={{ gap: 10 }} aria-label="Perfil de la demo">
+        <div className="sec-head"><h2>Últimos movimientos</h2><a className="see-more chev" href="/historial">Ver todos</a></div>
+        <div className="group">
+          {(data.movements ?? []).map((m) => (
+            <div key={m.id} className="group-row">
+              <span className="icon-circle brand" aria-hidden="true">{m.amount.amount < 0 ? "↗" : "↙"}</span>
+              {(() => {
+                const pot = data.goals.find((g) => m.counterparty.includes(g.id));
+                return <span className="grow"><strong>{pot ? `Alcancía ${pot.name}` : m.counterparty}</strong><span className="tiny">{pot ? (m.amount.amount < 0 ? "Aporte programado" : "Retiro de la alcancía") : m.description}</span></span>;
+              })()}
+              <span className="mv-amt">{m.amount.amount > 0 ? "+" : ""}{formatMoney(m.amount)}<span className="tiny">{fmtDate(m.date)}</span></span>
+            </div>
+          ))}
+        </div>
+
+        <section className="row" style={{ gap: 10, marginTop: 8 }} aria-label="Perfil de la demo">
           <span className="tiny">Ver la demo como</span>
           <ProfileSwitch />
-        </section>
-
-        <section className="card row">
-          <div>
-            <div className="tiny">Saldo disponible</div>
-            <div style={{ fontSize: 20, fontWeight: 700 }}>{formatMoney(data.balance)}</div>
-          </div>
-          <a className="btn secondary small" href="/permisos"><Icon.shield /> Mis permisos</a>
         </section>
       </main>
     </AppShell>

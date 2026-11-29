@@ -267,6 +267,8 @@ export class PassportApp {
       today,
       user,
       balance: await this.belo.getBalance(userId, today),
+      // Últimos movimientos para el Inicio, como en la app de belo.
+      movements: (await this.belo.listTransactions(userId, today)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4),
       snapshot: snap,
       levelLabel: LEVEL_LABEL[snap.level],
       nextLevelAt,
