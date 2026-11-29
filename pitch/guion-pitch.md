@@ -6,7 +6,7 @@ App en vivo: https://pasaporte-belo-546291204818.us-east1.run.app
 ---
 
 ### 1 · Portada (15 s)
-> "Hola, somos Jairo, Emanuel y Santiago. Traemos **Pasaporte Financiero**: una función nueva dentro de belo para que tu historial financiero **cruce fronteras contigo**."
+> "Hola, somos Jairo, Emanuel, Santiago y Juan Trejos. Traemos **Pasaporte Financiero**: una función nueva dentro de belo para que tu historial financiero **cruce fronteras contigo**."
 
 ### 2 · El problema (25 s)
 > "Les presento a María. Es peruana, vive en Bogotá y trabaja por su cuenta. Paga arriendo y le manda plata a su mamá en Lima todos los meses. Va al banco a pedir un crédito y le dicen: *no tienes historial en Colombia*.
